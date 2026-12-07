@@ -1,0 +1,11 @@
+{
+
+    "require": {
+        "flightphp/core": "^3.19"
+    },
+
+    "scripts": {
+      "start": "php -S localhost:8000"
+  }
+
+}
