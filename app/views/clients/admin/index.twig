@@ -1,0 +1,48 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Clients — ToyStore{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+    .pagination { display: flex; gap: 0.75rem; align-items: center; margin-top: 1rem; }
+    .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; }
+    .btn:hover { text-decoration: none; opacity: 0.9; }
+    .btn.disabled { background: var(--border); color: var(--muted); pointer-events: none; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Clients</h1>
+    <p class="muted">{{ total }} client{{ total > 1 ? 's' : '' }}</p>
+    <p><a class="btn" href="{{ base_url }}clients/nouveau">Ajouter un client</a></p>
+
+    <table>
+        <thead>
+            <tr><th>Nom</th><th>E-mail</th><th>Téléphone</th><th>Rôle</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for c in clients %}
+            <tr>
+                <td><a href="{{ base_url }}clients/{{ c.id }}">{{ c.nom }}</a></td>
+                <td>{{ c.email }}</td>
+                <td>{{ c.telephone }}</td>
+                <td>{{ c.role }}</td>
+                <td><a href="{{ base_url }}clients/{{ c.id }}/modifier">Modifier</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    {% if pages > 1 %}
+    <div class="pagination">
+        <a class="btn {{ page <= 1 ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page - 1 }}">← Précédent</a>
+        <span class="muted">Page {{ page }} / {{ pages }}</span>
+        <a class="btn {{ page >= pages ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page + 1 }}">Suivant →</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

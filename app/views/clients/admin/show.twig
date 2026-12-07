@@ -1,0 +1,27 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ client.nom }} — ToyStore{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .actions { display: flex; gap: 0.75rem; margin-top: 1rem; align-items: center; }
+    .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; }
+    .btn.danger { background: #c0392b; }
+    .btn:hover { text-decoration: none; opacity: 0.9; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>{{ client.nom }}</h1>
+    <p class="muted">{{ client.email }} · rôle : {{ client.role }}</p>
+    {% if client.telephone %}<p>Téléphone : {{ client.telephone }}</p>{% endif %}
+    {% if client.adresse %}<p>Adresse : {{ client.adresse }}</p>{% endif %}
+
+    <div class="actions">
+        <a href="{{ base_url }}clients">← Retour aux clients</a>
+        <a class="btn" href="{{ base_url }}clients/{{ client.id }}/modifier">Modifier</a>
+        <a class="btn danger" href="{{ base_url }}clients/{{ client.id }}/supprimer">Supprimer</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Page introuvable — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>404 — Introuvable</h1>
+    <p>{{ message|default("Cette page n'existe pas.") }}</p>
+    <p><a href="{{ base_url }}">← Retour à l'accueil</a></p>
+</div>
+{% endblock %}

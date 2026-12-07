@@ -1,0 +1,302 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Utils\ClientService;
+use App\Utils\Config;
+use App\Utils\Csrf;
+use flight\Engine;
+use flight\Session;
+
+/**
+ * Gestion des clients (CRUD) réservée aux administrateurs :
+ * liste paginée, détail, création, modification, suppression avec confirmation.
+ */
+class ClientAdminController
+{
+    private const CHAMPS = ['nom', 'email', 'telephone', 'adresse', 'role', 'mot_de_passe'];
+
+    /** @var Engine<object> */
+    private $app;
+
+    /** @var Config */
+    private $config;
+
+    /** @var Session */
+    private $session;
+
+    /** @var ClientService */
+    private $clients;
+
+    /** @var Csrf */
+    private $csrf;
+
+    /**
+     * @param Engine<object> $app
+     */
+    public function __construct(Engine $app, Config $config, Session $session, ClientService $clients, Csrf $csrf)
+    {
+        $this->app = $app;
+        $this->config = $config;
+        $this->session = $session;
+        $this->clients = $clients;
+        $this->csrf = $csrf;
+    }
+
+    public function index(): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $page = (int) ($this->app->request()->query['page'] ?? 1);
+        $liste = $this->clients->lister($page);
+
+        $this->render('clients/admin/index', [
+            'clients' => $liste['items'],
+            'page' => $liste['page'],
+            'pages' => $liste['pages'],
+            'total' => $liste['total'],
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function show($id): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $client = $this->clients->trouver((int) $id);
+        if ($client === null) {
+            $this->introuvable();
+            return;
+        }
+
+        $this->render('clients/admin/show', ['client' => $client]);
+    }
+
+    public function nouveau(): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $this->formulaire(['role' => 'client'], [], 'Ajouter un client', 'clients', true);
+    }
+
+    public function creer(): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf()) {
+            return;
+        }
+
+        $data = $this->formData();
+        $errors = $this->clients->validerGestion($data);
+
+        if ($errors !== []) {
+            unset($data['mot_de_passe']);
+            $this->formulaire($data, $errors, 'Ajouter un client', 'clients', true);
+            return;
+        }
+
+        $id = $this->clients->creerGestion($data);
+        $this->redirect('clients/' . $id);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function modifierForm($id): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $client = $this->clients->trouver((int) $id);
+        if ($client === null) {
+            $this->introuvable();
+            return;
+        }
+
+        $this->formulaire($client, [], 'Modifier ' . $client['nom'], 'clients/' . $client['id'] . '/modifier', false);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function modifier($id): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf()) {
+            return;
+        }
+
+        $client = $this->clients->trouver((int) $id);
+        if ($client === null) {
+            $this->introuvable();
+            return;
+        }
+
+        $data = $this->formData();
+
+        // Un administrateur ne peut pas se retirer lui-même le rôle admin
+        if ($client['id'] === (int) $this->session->get('client_id')) {
+            $data['role'] = 'admin';
+        }
+
+        $errors = $this->clients->validerGestion($data, $client['id']);
+        if ($errors !== []) {
+            unset($data['mot_de_passe']);
+            $data['id'] = $client['id'];
+            $this->formulaire($data, $errors, 'Modifier ' . $client['nom'], 'clients/' . $client['id'] . '/modifier', false);
+            return;
+        }
+
+        $this->clients->modifier($client['id'], $data);
+        $this->redirect('clients/' . $client['id']);
+    }
+
+    /**
+     * Page de confirmation avant suppression.
+     *
+     * @param string|int $id
+     */
+    public function supprimerForm($id): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $client = $this->clients->trouver((int) $id);
+        if ($client === null) {
+            $this->introuvable();
+            return;
+        }
+
+        $this->render('clients/admin/supprimer', [
+            'client' => $client,
+            'raison' => $this->raisonBlocage($client['id']),
+        ]);
+    }
+
+    /**
+     * @param string|int $id
+     */
+    public function supprimer($id): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf()) {
+            return;
+        }
+
+        $client = $this->clients->trouver((int) $id);
+        if ($client === null) {
+            $this->introuvable();
+            return;
+        }
+
+        $raison = $this->raisonBlocage($client['id']);
+        if ($raison === null && $this->clients->supprimer($client['id'])) {
+            $this->redirect('clients');
+            return;
+        }
+
+        $this->render('clients/admin/supprimer', [
+            'client' => $client,
+            'raison' => $raison ?? 'Ce client a des paniers : il ne peut pas être supprimé.',
+        ]);
+    }
+
+    private function raisonBlocage(int $id): ?string
+    {
+        if ($id === (int) $this->session->get('client_id')) {
+            return 'Vous ne pouvez pas supprimer votre propre compte.';
+        }
+        if ($this->clients->aDesPaniers($id)) {
+            return 'Ce client a des paniers : il ne peut pas être supprimé.';
+        }
+        return null;
+    }
+
+    /**
+     * @param array<string,mixed> $client
+     * @param array<string,string> $errors
+     */
+    private function formulaire(array $client, array $errors, string $titre, string $action, bool $creation): void
+    {
+        $this->render('clients/admin/form', [
+            'client' => $client,
+            'errors' => $errors,
+            'titre' => $titre,
+            'action' => $action,
+            'creation' => $creation,
+            'roles' => ClientService::ROLES,
+        ]);
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     */
+    private function render(string $template, array $data): void
+    {
+        $data['csrf_token'] = $this->csrf->token();
+        $this->app->render($template, $data);
+    }
+
+    private function introuvable(): void
+    {
+        $this->app->response()->status(404);
+        $this->render('erreurs/404', ['message' => "Ce client n'existe pas."]);
+    }
+
+    private function redirect(string $path): void
+    {
+        $this->app->redirect($this->config->baseUrl() . $path);
+    }
+
+    /**
+     * Connecté et administrateur, sinon redirection (non connecté) ou 403.
+     */
+    private function exigerAdmin(): bool
+    {
+        $id = $this->session->get('client_id');
+        if ($id === null) {
+            $this->redirect('connexion');
+            return false;
+        }
+
+        $client = $this->clients->trouver((int) $id);
+        if ($client === null || $client['role'] !== 'admin') {
+            $this->app->halt(403, 'Accès réservé aux administrateurs.');
+            return false;
+        }
+
+        return true;
+    }
+
+    private function verifierCsrf(): bool
+    {
+        $envoye = (string) ($this->app->request()->data['csrf_token'] ?? '');
+        if (!$this->csrf->verifier($envoye)) {
+            $this->app->halt(403, 'Formulaire expiré ou invalide. Rechargez la page.');
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * @return array<string,string>
+     */
+    private function formData(): array
+    {
+        $request = $this->app->request();
+        $out = [];
+        foreach (self::CHAMPS as $champ) {
+            $out[$champ] = (string) ($request->data[$champ] ?? '');
+        }
+        return $out;
+    }
+}

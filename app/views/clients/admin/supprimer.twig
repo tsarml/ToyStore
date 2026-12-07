@@ -1,0 +1,28 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Supprimer {{ client.nom }} — ToyStore{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .actions { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
+    .actions button { padding: 0.5rem 1rem; border: 0; border-radius: 6px; background: #c0392b; color: #fff; font: inherit; cursor: pointer; }
+    .error { color: #ff7b7b; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Supprimer {{ client.nom }} ?</h1>
+    {% if raison %}
+        <p class="error">{{ raison }}</p>
+        <p><a href="{{ base_url }}clients/{{ client.id }}">← Retour au client</a></p>
+    {% else %}
+        <p>Le compte {{ client.email }} sera supprimé définitivement.</p>
+        <form method="post" action="{{ base_url }}clients/{{ client.id }}/supprimer" class="actions">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Oui, supprimer</button>
+            <a href="{{ base_url }}clients/{{ client.id }}">Annuler</a>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}
