@@ -1,0 +1,8 @@
+Création de tables :
+- Jouets (id, nom , modele ,description , image, idCategory )
+- Client (id , nom ,numero , adresse_email  )
+- utilisateur (id ,utilisateur)
+- modePaiement ( id , modePaiement)
+- panier (id , idClient )
+- DetailPanier(id , )
+- CategoryJouet ( id , idCategory)

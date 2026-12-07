@@ -1,0 +1,17 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ jouet.nom }} — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>{{ jouet.nom }}</h1>
+    <p class="muted">
+        {% if categorie %}{{ categorie }} · {% endif %}
+        {% if jouet.reference %}Réf. {{ jouet.reference }} · {% endif %}
+        {{ jouet.prix|number_format(2, ',', ' ') }} €
+    </p>
+    {% if jouet.description %}<p>{{ jouet.description }}</p>{% endif %}
+    <p>{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
+    <p><a href="{{ base_url }}jouets">← Retour aux jouets</a></p>
+</div>
+{% endblock %}

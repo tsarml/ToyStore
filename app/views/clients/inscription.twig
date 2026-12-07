@@ -1,0 +1,47 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Inscription — ToyStore{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    form label { display: block; margin-top: 1rem; font-weight: 600; }
+    form input, form textarea { width: 100%; padding: 0.5rem; margin-top: 0.25rem; border-radius: 6px; border: 1px solid var(--border); background: #0b1018; color: var(--text); font: inherit; }
+    form button { margin-top: 1.5rem; padding: 0.6rem 1.2rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+    .error { color: #ff7b7b; font-size: 0.9rem; margin-top: 0.25rem; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Créer un compte</h1>
+    <form method="post" action="{{ base_url }}inscription">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label for="nom">Nom</label>
+        <input id="nom" name="nom" value="{{ old.nom|default('') }}" required>
+        {% if errors.nom is defined %}<div class="error">{{ errors.nom }}</div>{% endif %}
+
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" value="{{ old.email|default('') }}" required>
+        {% if errors.email is defined %}<div class="error">{{ errors.email }}</div>{% endif %}
+
+        <label for="telephone">Téléphone (facultatif)</label>
+        <input id="telephone" name="telephone" value="{{ old.telephone|default('') }}">
+        {% if errors.telephone is defined %}<div class="error">{{ errors.telephone }}</div>{% endif %}
+
+        <label for="adresse">Adresse (facultatif)</label>
+        <textarea id="adresse" name="adresse" rows="2">{{ old.adresse|default('') }}</textarea>
+
+        <label for="mot_de_passe">Mot de passe (8 caractères minimum)</label>
+        <input id="mot_de_passe" name="mot_de_passe" type="password" required>
+        {% if errors.mot_de_passe is defined %}<div class="error">{{ errors.mot_de_passe }}</div>{% endif %}
+
+        <label for="confirmation">Confirmer le mot de passe</label>
+        <input id="confirmation" name="confirmation" type="password" required>
+        {% if errors.confirmation is defined %}<div class="error">{{ errors.confirmation }}</div>{% endif %}
+
+        <button type="submit">S'inscrire</button>
+    </form>
+    <p class="muted">Déjà un compte ? <a href="{{ base_url }}connexion">Se connecter</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mon compte — ToyStore{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    form button { padding: 0.5rem 1rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Bonjour {{ client.nom }}</h1>
+    <p class="muted">{{ client.email }}{% if client.telephone %} · {{ client.telephone }}{% endif %}</p>
+    {% if client.adresse %}<p>{{ client.adresse }}</p>{% endif %}
+    <form method="post" action="{{ base_url }}deconnexion">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">Se déconnecter</button>
+    </form>
+</div>
+{% endblock %}

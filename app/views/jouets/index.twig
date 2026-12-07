@@ -1,0 +1,25 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Jouets — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Nos jouets</h1>
+    {% if jouets is empty %}
+        <p>Aucun jouet pour le moment.</p>
+    {% else %}
+        <ul class="posts">
+            {% for jouet in jouets %}
+                <li>
+                    <a href="{{ base_url }}jouets/{{ jouet.id }}"><strong>{{ jouet.nom }}</strong></a>
+                    <div class="muted">
+                        {{ jouet.prix|number_format(2, ',', ' ') }} €
+                        {% if jouet.categorie %} · {{ jouet.categorie }}{% endif %}
+                        · {{ jouet.stock > 0 ? 'En stock (' ~ jouet.stock ~ ')' : 'Rupture de stock' }}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+{% endblock %}

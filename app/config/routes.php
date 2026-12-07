@@ -13,6 +13,8 @@ use App\Controller\PostController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
+use App\Controller\JouetController;
+use App\Controller\ClientController;
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
@@ -21,6 +23,14 @@ $router->group('', function (Router $router) use ($config) {
     if (DatabaseFactory::isEnabled($config)) {
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+        $router->get('/jouets', [JouetController::class, 'index']);
+        $router->get('/jouets/@id:[0-9]+', [JouetController::class, 'show']);
+        $router->get('/inscription', [ClientController::class, 'inscriptionForm']);
+        $router->post('/inscription', [ClientController::class, 'inscription']);
+        $router->get('/connexion', [ClientController::class, 'connexionForm']);
+        $router->post('/connexion', [ClientController::class, 'connexion']);
+        $router->post('/deconnexion', [ClientController::class, 'deconnexion']);
+        $router->get('/compte', [ClientController::class, 'compte']);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);

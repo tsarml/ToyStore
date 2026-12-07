@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Utils;
+
+use flight\database\SimplePdo;
+
+/**
+ * Logique métier des clients : validation, inscription, authentification.
+ * Aucune dépendance au web : testable seule.
+ */
+class ClientService
+{
+    /** @var SimplePdo */
+    private $db;
+
+    public function __construct(SimplePdo $db)
+    {
+        $this->db = $db;
+    }
+
+    /**
+     * @param array<string,mixed> $data nom, email, telephone, adresse, mot_de_passe, confirmation
+     * @return array<string,string> Erreurs par champ (vide si tout est valide)
+     */
+    public function validerInscription(array $data): array
+    {
+        $errors = [];
+
+        $nom = trim((string) ($data['nom'] ?? ''));
+        if ($nom === '' || mb_strlen($nom) > 100) {
+            $errors['nom'] = 'Le nom est obligatoire (100 caractères maximum).';
+        }
+
+        $email = trim((string) ($data['email'] ?? ''));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $errors['email'] = 'Adresse e-mail invalide.';
+        } elseif ($this->emailExiste($email)) {
+            $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        }
+
+        $telephone = trim((string) ($data['telephone'] ?? ''));
+        if ($telephone !== '' && preg_match('/^[0-9+\s().-]{6,20}$/', $telephone) !== 1) {
+            $errors['telephone'] = 'Numéro de téléphone invalide.';
+        }
+
+        $mdp = (string) ($data['mot_de_passe'] ?? '');
+        if (strlen($mdp) < 8) {
+            $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        } elseif ($mdp !== (string) ($data['confirmation'] ?? '')) {
+            $errors['confirmation'] = 'Les mots de passe ne correspondent pas.';
+        }
+
+        return $errors;
+    }
+
+    public function emailExiste(string $email): bool
+    {
+        return (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM clients WHERE email = ?',
+            [strtolower(trim($email))]
+        ) > 0;
+    }
+
+    /**
+     * Crée un client (rôle "client") et retourne son id.
+     * Valider avant avec validerInscription().
+     *
+     * @param array<string,mixed> $data
+     */
+    public function inscrire(array $data): int
+    {
+        $id = $this->db->insert('clients', [
+            'nom' => trim((string) $data['nom']),
+            'email' => strtolower(trim((string) $data['email'])),
+            'telephone' => trim((string) ($data['telephone'] ?? '')),
+            'adresse' => trim((string) ($data['adresse'] ?? '')),
+            'mot_de_passe_hash' => password_hash((string) $data['mot_de_passe'], PASSWORD_DEFAULT),
+            'role' => 'client',
+        ]);
+
+        return (int) $id;
+    }
+
+    /**
+     * Vérifie l'e-mail et le mot de passe. Retourne le client ou null.
+     *
+     * @return array<string,mixed>|null id, nom, email, role
+     */
+    public function authentifier(string $email, string $motDePasse): ?array
+    {
+        $client = $this->db->fetchRow(
+            'SELECT id, nom, email, role, mot_de_passe_hash FROM clients WHERE email = ?',
+            [strtolower(trim($email))]
+        );
+
+        // Hash factice : même durée de calcul que l'e-mail existe ou non
+        $hash = $client !== null
+            ? (string) $client['mot_de_passe_hash']
+            : '$2y$10$usesomesillystringforsalt.abcdefghijklmnopqrstuvwxyz012';
+
+        if (!password_verify($motDePasse, $hash) || $client === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $client['id'],
+            'nom' => (string) $client['nom'],
+            'email' => (string) $client['email'],
+            'role' => (string) $client['role'],
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    public function trouver(int $id): ?array
+    {
+        $client = $this->db->fetchRow(
+            'SELECT id, nom, email, telephone, adresse, role FROM clients WHERE id = ?',
+            [$id]
+        );
+
+        return $client === null ? null : [
+            'id' => (int) $client['id'],
+            'nom' => (string) $client['nom'],
+            'email' => (string) $client['email'],
+            'telephone' => (string) $client['telephone'],
+            'adresse' => (string) $client['adresse'],
+            'role' => (string) $client['role'],
+        ];
+    }
+}

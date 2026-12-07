@@ -1,11 +1,20 @@
 {
-
     "require": {
-        "flightphp/core": "^3.19"
+        "flightphp/core": "^3.19",
+        "level-2/dice": "^4.0",
+        "twig/twig": "^3.31",
+        "tracy/tracy": "^2.12",
+        "flightphp/tracy-extensions": "^0.3.0",
+        "flightphp/session": "^0.3.1",
+        "flightphp/active-record": "^0.7.3",
+        "flightphp/runway": "^1.2"
     },
-
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
     "scripts": {
-      "start": "php -S localhost:8000"
-  }
-
+        "start": "php -S localhost:8000"
+    }
 }
