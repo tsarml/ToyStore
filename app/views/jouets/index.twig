@@ -2,13 +2,27 @@
 
 {% block title %}Jouets — ToyStore{% endblock %}
 
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .pagination { display: flex; gap: 0.75rem; align-items: center; margin-top: 1rem; }
+    .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; }
+    .btn:hover { text-decoration: none; opacity: 0.9; }
+    .btn.disabled { background: var(--border); color: var(--muted); pointer-events: none; }
+</style>
+{% endblock %}
+
 {% block body %}
 <div class="card">
     <h1>Nos jouets</h1>
+<<<<<<< HEAD
 
     {% if is_admin %}
         <p><a href="{{ base_url }}jouets/nouveau">+ Ajouter un jouet</a></p>
     {% endif %}
+=======
+    <p class="muted">{{ total }} jouet{{ total > 1 ? 's' : '' }}</p>
+    {% if admin %}<p><a class="btn" href="{{ base_url }}jouets/nouveau">Ajouter un jouet</a></p>{% endif %}
+>>>>>>> 3f311668bc6a74e4b84bff182c705315903cbcf5
 
     {% if jouets is empty %}
         <p>Aucun jouet pour le moment.</p>
@@ -25,6 +39,14 @@
                 </li>
             {% endfor %}
         </ul>
+
+        {% if pages > 1 %}
+        <div class="pagination">
+            <a class="btn {{ page <= 1 ? 'disabled' : '' }}" href="{{ base_url }}jouets?page={{ page - 1 }}">← Précédent</a>
+            <span class="muted">Page {{ page }} / {{ pages }}</span>
+            <a class="btn {{ page >= pages ? 'disabled' : '' }}" href="{{ base_url }}jouets?page={{ page + 1 }}">Suivant →</a>
+        </div>
+        {% endif %}
     {% endif %}
 </div>
 {% endblock %}
