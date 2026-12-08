@@ -1,19 +1,10 @@
-{% extends 'layout.twig' %}
+{% extends 'clients/auth-layout.twig' %}
 
 {% block title %}Inscription — ToyStore{% endblock %}
 
-{% block head %}
-<style nonce="{{ csp_nonce }}">
-    form label { display: block; margin-top: 1rem; font-weight: 600; }
-    form input, form textarea { width: 100%; padding: 0.5rem; margin-top: 0.25rem; border-radius: 6px; border: 1px solid var(--border); background: #0b1018; color: var(--text); font: inherit; }
-    form button { margin-top: 1.5rem; padding: 0.6rem 1.2rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
-    .error { color: #ff7b7b; font-size: 0.9rem; margin-top: 0.25rem; }
-</style>
-{% endblock %}
-
-{% block body %}
-<div class="card">
+{% block auth_contenu %}
     <h1>Créer un compte</h1>
+    <p class="muted">Rejoignez la famille ToyStore en quelques instants.</p>
 
     <form method="post" action="{{ base_url }}inscription">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -57,12 +48,10 @@
             <div class="error">{{ errors.confirmation }}</div>
         {% endif %}
 
-        <button type="submit">S'inscrire</button>
+        <button type="submit" class="btn-submit">S'inscrire →</button>
     </form>
 
-    <p class="muted">
-        Déjà un compte ?
-        <a href="{{ base_url }}connexion">Se connecter</a>
+    <p class="auth-foot">
+        Déjà un compte ? <a href="{{ base_url }}connexion">Se connecter</a>
     </p>
-</div>
 {% endblock %}

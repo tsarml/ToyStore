@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Utils\Config;
+use App\Utils\JouetService;
 use flight\Engine;
 
 /**
- * Welcome page controller — canonical controller example for the skeleton.
- *
- * No Flight:: facade. No $_ENV. Inject what you need.
+ * Page d'accueil publique de ToyStore : visible sans connexion.
+ * Les liens "Se connecter" / "Créer un compte" mènent aux pages dédiées.
  */
 class HomeController
 {
@@ -20,21 +20,33 @@ class HomeController
     /** @var Config */
     private $config;
 
+    /** @var JouetService|null */
+    private $jouets;
+
     /**
      * @param Engine<object> $app
      */
-    public function __construct(Engine $app, Config $config)
+    public function __construct(Engine $app, Config $config, ?JouetService $jouets = null)
     {
         $this->app = $app;
         $this->config = $config;
+        $this->jouets = $jouets;
     }
 
     public function index(): void
     {
         $this->app->render('welcome', [
-            'message' => 'You are gonna do great things!',
+            'message' => 'Bienvenue chez ToyStore',
             'env' => $this->config->env(),
             'debug' => $this->config->isDebug(),
+        ]);
+    }
+
+    public function accueil(): void
+    {
+        $this->app->render('accueil', [
+            'jouets' => $this->jouets !== null ? $this->jouets->populaires(4) : [],
+            'categories' => $this->jouets !== null ? $this->jouets->categories() : [],
         ]);
     }
 }

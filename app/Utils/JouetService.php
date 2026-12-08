@@ -46,6 +46,22 @@ class JouetService
     }
 
     /**
+     * Jouets mis en avant sur la page d'accueil (les plus récents en premier).
+     *
+     * @return array<int,mixed>
+     */
+    public function populaires(int $limite = 4): array
+    {
+        return $this->db->fetchAll(
+            'SELECT j.id, j.nom, j.description, j.prix, j.stock, j.image, c.nom AS categorie
+             FROM jouets j
+             LEFT JOIN categories c ON c.id = j.categorie_id
+             ORDER BY j.id DESC
+             LIMIT ' . max(1, $limite)
+        );
+    }
+
+    /**
      * @return array<string,mixed>|null
      */
     public function trouver(int $id): ?array

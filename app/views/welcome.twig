@@ -1,25 +1,147 @@
-{% extends 'layout.twig' %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToyStore — L'univers du jouet à Madagascar</title>
+    <style nonce="{{ csp_nonce }}">
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+            font-family: ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif;
+            color: #3E2723;
+            background: linear-gradient(160deg, #D9BC94 0%, #C5A47A 100%);
+        }
+        a { text-decoration: none; }
 
-{% block title %}Welcome — FlightPHP Skeleton{% endblock %}
+        .land {
+            position: relative; width: 100%; max-width: 780px; min-height: 580px;
+            border-radius: 32px; padding: 1.2rem; overflow: hidden;
+            background: linear-gradient(180deg, #FBF6EE 0%, #F2E6D6 100%);
+            border: 1px solid #E3D2BA;
+            box-shadow: 0 25px 50px -12px rgba(62, 39, 35, .35);
+        }
+        .land-inner {
+            position: relative; min-height: 540px; border: 1.5px dashed #D2BC9B; border-radius: 24px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 4.5rem 2rem 6rem;
+        }
 
-{% block body %}
-<div class="card">
-    <h1>Welcome to FlightPHP</h1>
-    {% if message %}
-        <p>{{ message }}</p>
-    {% endif %}
-    <p class="muted">
-        Environment: <code>{{ env }}</code>
-        · Debug: <code>{{ debug ? 'on' : 'off' }}</code>
-    </p>
-</div>
-<div class="card">
-    <h2>Next steps</h2>
-    <ol>
-        <li>Read <code>AGENTS.md</code> for AI-friendly project rules</li>
-        <li>Run <code>php runway migrate</code> to create the sample posts table</li>
-        <li>Open <a href="{{ base_url }}posts">/posts</a> for the ActiveRecord example</li>
-        <li>Add a route in <code>app/config/routes.php</code> and a controller under <code>App\Controller</code></li>
-    </ol>
-</div>
-{% endblock %}
+        /* Logo en haut */
+        .land-logo {
+            position: absolute; top: 1.2rem; left: 50%; transform: translateX(-50%);
+            display: flex; align-items: center; gap: .6rem; padding: .45rem 1.1rem;
+            background: #FDFBF7; border: 1px solid #E3D2BA; border-radius: 16px; font-weight: 800; font-size: 1.15rem; color: #3E2723;
+        }
+        .land-logo span { color: #E07A5F; }
+        .land-logo .mini { width: 28px; height: 28px; border-radius: 8px; background: #D8C3A5; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+
+        .dots { display: flex; gap: .5rem; margin-bottom: 1.5rem; }
+        .dots i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+        .dots i:nth-child(1) { background: #F2B63D; }
+        .dots i:nth-child(2) { background: #E07A5F; }
+        .dots i:nth-child(3) { background: #6CB4D6; }
+
+        .land h1 { font-size: 3rem; line-height: 1.12; margin: 0 0 1rem; max-width: 30rem; }
+        .land h1 em { font-style: normal; color: #E07A5F; }
+        .land .lead { font-size: 1.2rem; color: #5D4037; margin: 0 0 .8rem; }
+        .land .sub { font-size: .95rem; color: #8D6E63; max-width: 20rem; margin: 0 0 2rem; }
+
+        .cta {
+            display: inline-flex; align-items: center; gap: .6rem; padding: 1rem 2.2rem;
+            background: #F4825E; color: #fff; font-weight: 800; font-size: 1.05rem; border-radius: 999px;
+            box-shadow: 0 12px 24px -6px rgba(224, 122, 95, .55);
+            transition: transform .2s, background .2s;
+        }
+        .cta:hover { background: #E86F49; transform: translateY(-2px); }
+        .member { margin-top: 1.2rem; font-size: .8rem; color: #8D6E63; }
+        .member a { color: #5D4037; font-weight: 700; text-decoration: underline; }
+
+        /* Décor */
+        .wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 110px; }
+        .deco { position: absolute; }
+        .d-cube { top: 1.4rem; left: 1.6rem; width: 56px; }
+        .d-plane { top: 1.4rem; right: 1.6rem; width: 60px; }
+        .d-gift { bottom: 1.4rem; left: 1.6rem; width: 110px; }
+        .d-truck { bottom: 1.4rem; right: 1.6rem; width: 120px; }
+
+        @media (max-width: 640px) {
+            .land h1 { font-size: 2.2rem; }
+            .d-gift, .d-truck { width: 80px; }
+            .land-inner { padding-bottom: 7rem; }
+        }
+    </style>
+</head>
+<body>
+    <main class="land">
+        <div class="land-inner">
+
+            <!-- Logo -->
+            <div class="land-logo">
+                <span class="mini">📦</span>
+                <div>Toy<span>Store</span></div>
+            </div>
+
+            <!-- Décor : vague -->
+            <svg class="wave" viewBox="0 0 800 110" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 60 C 150 20, 300 100, 450 60 S 700 30, 800 70 L800 110 L0 110Z" fill="#EBDBC3"/>
+                <path d="M0 80 C 200 50, 350 105, 520 80 S 720 60, 800 85 L800 110 L0 110Z" fill="#E4D0B3"/>
+            </svg>
+
+            <!-- Décor : cube -->
+            <svg class="deco d-cube" viewBox="0 0 56 64" fill="none" aria-hidden="true">
+                <path d="M28 4 L52 16 L28 28 L4 16Z" fill="#F2B63D" stroke="#3E2723" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M4 16 L28 28 L28 56 L4 44Z" fill="#E6D0B3" stroke="#3E2723" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M52 16 L28 28 L28 56 L52 44Z" fill="#D8BC8E" stroke="#3E2723" stroke-width="2.5" stroke-linejoin="round"/>
+                <circle cx="16" cy="34" r="4" fill="#6CB4D6" stroke="#3E2723" stroke-width="2"/>
+            </svg>
+
+            <!-- Décor : avion en papier -->
+            <svg class="deco d-plane" viewBox="0 0 60 56" fill="none" aria-hidden="true">
+                <circle cx="8" cy="12" r="5" fill="#F2B63D" stroke="#3E2723" stroke-width="2"/>
+                <path d="M2 50 Q 14 40 24 36" stroke="#C5A47A" stroke-width="1.5" stroke-dasharray="3 3" stroke-linecap="round"/>
+                <path d="M54 6 L22 28 L34 34Z" fill="#6CB4D6" stroke="#3E2723" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M54 6 L34 34 L36 46Z" fill="#E6D0B3" stroke="#3E2723" stroke-width="2.5" stroke-linejoin="round"/>
+            </svg>
+
+            <!-- Décor : cadeau + anneaux -->
+            <svg class="deco d-gift" viewBox="0 0 120 90" fill="none" aria-hidden="true">
+                <ellipse cx="60" cy="84" rx="52" ry="5" fill="#C5A47A" opacity=".45"/>
+                <rect x="8" y="70" width="34" height="9" rx="4.5" fill="#6CB4D6" stroke="#3E2723" stroke-width="2.5"/>
+                <rect x="12" y="58" width="26" height="9" rx="4.5" fill="#F2B63D" stroke="#3E2723" stroke-width="2.5"/>
+                <rect x="16" y="47" width="18" height="9" rx="4.5" fill="#E07A5F" stroke="#3E2723" stroke-width="2.5"/>
+                <circle cx="25" cy="40" r="6" fill="#E6D0B3" stroke="#3E2723" stroke-width="2.5"/>
+                <rect x="48" y="34" width="62" height="46" rx="5" fill="#D8BC8E" stroke="#3E2723" stroke-width="2.5"/>
+                <rect x="44" y="26" width="70" height="12" rx="4" fill="#E6D0B3" stroke="#3E2723" stroke-width="2.5"/>
+                <rect x="73" y="26" width="12" height="54" fill="#E07A5F" stroke="#3E2723" stroke-width="2.5"/>
+                <path d="M79 26 C 70 10, 60 18, 79 26 C 98 18, 88 10, 79 26Z" fill="#F2B63D" stroke="#3E2723" stroke-width="2"/>
+                <rect x="92" y="50" width="12" height="16" rx="2" transform="rotate(8 92 50)" fill="#FAF6F0" stroke="#3E2723" stroke-width="2"/>
+            </svg>
+
+            <!-- Décor : camion en bois -->
+            <svg class="deco d-truck" viewBox="0 0 130 90" fill="none" aria-hidden="true">
+                <ellipse cx="65" cy="84" rx="56" ry="5" fill="#C5A47A" opacity=".45"/>
+                <rect x="14" y="22" width="26" height="22" rx="5" fill="#F2B63D" stroke="#3E2723" stroke-width="2.5"/>
+                <rect x="14" y="46" width="34" height="18" rx="4" fill="#6CB4D6" stroke="#3E2723" stroke-width="2.5"/>
+                <path d="M78 24 L98 10 L118 24Z" fill="#E07A5F" stroke="#3E2723" stroke-width="2.5" stroke-linejoin="round"/>
+                <rect x="80" y="24" width="36" height="38" rx="4" fill="#D8BC8E" stroke="#3E2723" stroke-width="2.5"/>
+                <rect x="90" y="36" width="16" height="10" rx="2" fill="#FAF6F0" stroke="#3E2723" stroke-width="2"/>
+                <rect x="8" y="62" width="114" height="10" rx="5" fill="#8D6E63" stroke="#3E2723" stroke-width="2.5"/>
+                <circle cx="30" cy="74" r="9" fill="#E6D0B3" stroke="#3E2723" stroke-width="2.5"/>
+                <circle cx="100" cy="74" r="9" fill="#E6D0B3" stroke="#3E2723" stroke-width="2.5"/>
+                <circle cx="30" cy="74" r="3" fill="#3E2723"/><circle cx="100" cy="74" r="3" fill="#3E2723"/>
+            </svg>
+
+            <!-- Contenu -->
+            <div class="dots"><i></i><i></i><i></i></div>
+            <h1>Bienvenue dans l'univers <em>ToyStore</em> !</h1>
+            <p class="lead">Chaque jouet ouvre la porte à une nouvelle aventure.</p>
+            <p class="sub">Explorez, imaginez et trouvez votre prochain compagnon de jeu.</p>
+
+            <a class="cta" href="{{ base_url }}accueil">Jouer et découvrir <span aria-hidden="true">→</span></a>
+
+            <p class="member">Déjà membre ? <a href="{{ base_url }}connexion">Se connecter</a></p>
+        </div>
+    </main>
+</body>
+</html>

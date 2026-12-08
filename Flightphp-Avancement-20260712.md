@@ -211,13 +211,31 @@ compte d'un autre utilisateur.
 
 ## Étape 8 : Maquettes et retours visuels
 
-- [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
+- [x] Croquis ou maquettes des écrans principaux ajoutés au dépôt
 - [ ] Messages de succès et d'erreur présents
 - [ ] État « liste vide » présent
 - [ ] Indicateur de chargement ou retour après une action
 
 **Décisions de design prises (couleurs, polices, composants) :** …
-
+**Décisions de design prises (couleurs, polices, composants) :**
+- Thème chaleureux « boutique de jouets », construit sur la palette
+  suggérée : fond crème #F5E9D5, cartes et bordures en kraft #D8B98C,
+  boutons principaux en jaune #F4B942, bleu #72BBD0 pour les liens et les
+  messages d'information, orange #F17C52 réservé aux actions destructives
+  (suppression) et aux erreurs. Le texte est en brun foncé #3B2F22, ajouté
+  pour garder un contraste lisible sur le fond crème : le texte reste
+  foncé sur les boutons jaunes.
+- Police : celle du système (system-ui), pour un chargement rapide et un
+  rendu cohérent sur chaque ordinateur.
+- Composants réutilisés : carte (.card) pour chaque page, boutons (.btn),
+  tableau pour la liste des clients, liste pour les jouets, formulaire
+  avec libellé au-dessus du champ et message d'erreur orange sous le
+  champ, pagination avec Précédent et Suivant.
+- Retours à l'utilisateur : message d'erreur près du champ concerné,
+  confirmation avant toute suppression, message de succès après une action,
+  texte explicite quand une liste est vide.
+- Les styles sont dans le layout avec un nonce CSP, pour respecter la
+  politique de sécurité du projet.
 ---
 
 ## Étape 9 : Jalon de fin de séance

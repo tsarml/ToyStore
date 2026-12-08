@@ -103,18 +103,19 @@ $savePath = $config->get('session.save_path');
 if ($savePath !== null && $savePath !== '') {
     $sessionOptions['save_path'] = (string) $savePath;
 }
-// Defer session start on CLI
 if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+
+// Pour l'en-tête : afficher "Mon compte" si un client est connecté
+$twig->addGlobal('client_id', PHP_SAPI === 'cli' ? null : $session->get('client_id'));
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
 // ---------------------------------------------------------------------------
 $container = new Dice();
 
-// Critical: reuse the same Engine instance; do not construct a new one
 $substitutions = [
     Engine::class => $app,
     Config::class => $config,
@@ -130,7 +131,6 @@ $container = $container->addRule('*', [
     'substitutions' => $substitutions,
 ]);
 
-// Shared rules for classes resolved by name (belt + suspenders)
 $container = $container->addRule(Config::class, ['shared' => true]);
 $container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
@@ -142,7 +142,6 @@ $app->registerContainerHandler(function ($class, $params) use ($container) {
     return $container->create($class, $params);
 });
 
-// Helper for non-route code: $app->make(SomeClass::class)
 $app->map('make', function ($class, $params = []) use ($container) {
     return $container->create($class, $params);
 });

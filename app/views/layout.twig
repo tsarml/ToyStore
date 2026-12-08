@@ -1,76 +1,137 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FlightPHP Skeleton{% endblock %}</title>
+    <title>{% block title %}ToyStore — L'univers du jouet à Madagascar{% endblock %}</title>
     <style nonce="{{ csp_nonce }}">
         :root {
-            --bg: #0f1419;
-            --panel: #1a2332;
-            --text: #e7ecf3;
-            --muted: #8b9bb4;
-            --accent: #3d8bfd;
-            --border: #2a3548;
+            /* Palette ToyStore (kraft / crème / espresso) */
+            --bg: #FAF6F0;
+            --panel: #FDFBF7;
+            --text: #3E2723;
+            --muted: #795548;
+            --accent: #E07A5F;
+            --accent-hover: #D16649;
+            --border: #D8C3A5;
+            --field: #FFFFFF;
+            --danger: #C0392B;
+            --kraft: #EFE4D4;
+            --kraft-dark: #A6865B;
+            --sage: #81B29A;
+            --sage-dark: #5E9178;
+            --mustard: #F2CC8F;
+            --espresso: #3E2723;
+            --espresso-light: #5D4037;
         }
         * { box-sizing: border-box; }
         body {
             margin: 0;
-            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-            background: var(--bg);
+            font-family: ui-rounded, "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+            background-color: var(--bg);
+            background-image: radial-gradient(rgba(166, 134, 91, 0.12) 1px, transparent 0);
+            background-size: 24px 24px;
             color: var(--text);
             line-height: 1.5;
             min-height: 100vh;
         }
         a { color: var(--accent); text-decoration: none; }
         a:hover { text-decoration: underline; }
-        header {
+
+        /* Bandeau du haut */
+        .ribbon { background: var(--espresso); color: #FAF6F0; font-size: 0.8rem; text-align: center; padding: 0.45rem 1rem; }
+
+        /* En-tête */
+        header.site-header {
+            position: sticky; top: 0; z-index: 10;
+            background: rgba(250, 246, 240, 0.95);
+            backdrop-filter: blur(6px);
             border-bottom: 1px solid var(--border);
-            padding: 1rem 1.5rem;
-            display: flex;
-            gap: 1.5rem;
-            align-items: center;
-            background: var(--panel);
         }
-        header .brand { font-weight: 700; letter-spacing: 0.02em; }
-        header nav { display: flex; gap: 1rem; font-size: 0.95rem; }
-        main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
+        .header-inner {
+            max-width: 1180px; margin: 0 auto; padding: 0.9rem 1.5rem;
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+        }
+        .brand { display: flex; align-items: center; gap: 0.7rem; color: var(--espresso); }
+        .brand:hover { text-decoration: none; }
+        .brand-logo {
+            width: 42px; height: 42px; border-radius: 14px; background: var(--kraft);
+            border: 2px solid var(--kraft-dark); display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+        }
+        .brand-name { font-weight: 800; font-size: 1.5rem; line-height: 1; }
+        .brand-name span { color: var(--accent); }
+        .brand-sub { display: block; font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-top: 3px; }
+        nav.main-nav { display: flex; gap: 1.5rem; font-size: 0.95rem; font-weight: 600; }
+        nav.main-nav a { color: var(--espresso-light); padding: 0.2rem 0; border-bottom: 2px solid transparent; }
+        nav.main-nav a:hover { color: var(--accent); text-decoration: none; border-bottom-color: var(--border); }
+        .auth-actions { display: flex; gap: 0.6rem; }
+        .btn-outline, .btn-solid {
+            display: inline-block; padding: 0.55rem 1.1rem; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
+            border: 1px solid var(--kraft-dark); cursor: pointer; font-family: inherit;
+        }
+        .btn-outline { background: var(--panel); color: var(--espresso); }
+        .btn-outline:hover { background: #F3EBE0; text-decoration: none; }
+        .btn-solid { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .btn-solid:hover { background: var(--accent-hover); text-decoration: none; }
+
+        /* Pages internes (jouets, compte, clients...) */
+        main.container { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
             border: 1px solid var(--border);
-            border-radius: 10px;
+            border-radius: 16px;
             padding: 1.5rem;
             margin-bottom: 1rem;
+            box-shadow: 0 10px 30px -5px rgba(62, 39, 35, 0.08);
         }
         h1 { margin-top: 0; font-size: 1.75rem; }
         .muted { color: var(--muted); font-size: 0.9rem; }
         ul.posts { list-style: none; padding: 0; margin: 0; }
         ul.posts li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
         ul.posts li:last-child { border-bottom: none; }
-        code {
-            background: #0b1018;
-            padding: 0.15rem 0.4rem;
-            border-radius: 4px;
-            font-size: 0.9em;
+        code { background: var(--kraft); padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
+
+        @media (max-width: 900px) {
+            nav.main-nav { display: none; }
         }
     </style>
     {% block head %}{% endblock %}
 </head>
 <body>
-    <header>
-        <div class="brand">FlightPHP</div>
-        <nav>
-            <a href="{{ base_url }}">Home</a>
-            <a href="{{ base_url }}jouets">Jouets</a>
-            <a href="{{ base_url }}posts">Posts</a>
-            <a href="{{ base_url }}api/posts">API</a>
-             <a href="{{ base_url }}inscription">Inscription</a>
-            <a href="{{ base_url }}connexion">Connexion</a>
-            
-        </nav>
+    <div class="ribbon">Emballage cadeau en papier kraft recyclé offert • Livraison à Antananarivo et partout à Madagascar</div>
+
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="{{ base_url }}accueil">
+                <span class="brand-logo">🧸</span>
+                <span>
+                    <span class="brand-name">Toy<span>Store</span></span>
+                    <span class="brand-sub">Atelier &amp; Jouets</span>
+                </span>
+            </a>
+
+            <nav class="main-nav" aria-label="Navigation principale">
+                <a href="{{ base_url }}accueil">Accueil</a>
+                <a href="{{ base_url }}jouets">Catalogue</a>
+                <a href="{{ base_url }}accueil#a-propos">À propos</a>
+                <a href="{{ base_url }}accueil#contact">Contact</a>
+            </nav>
+
+            <div class="auth-actions">
+                {% if client_id %}
+                    <a class="btn-outline" href="{{ base_url }}compte">Mon compte</a>
+                {% else %}
+                    <a class="btn-outline" href="{{ base_url }}connexion">Se connecter</a>
+                    <a class="btn-solid" href="{{ base_url }}inscription">Créer un compte</a>
+                {% endif %}
+            </div>
+        </div>
     </header>
-    <main>
+
+    {% block main %}
+    <main class="container">
         {% block body %}{% endblock %}
     </main>
+    {% endblock %}
 </body>
 </html>
