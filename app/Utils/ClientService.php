@@ -259,4 +259,19 @@ class ClientService
             [$id]
         );
     }
+
+    public function aDesPaniers(int $id): bool
+    {
+        $total = $this->db->fetchField(
+            'SELECT COUNT(*) FROM paniers WHERE client_id = ?',
+            [$id]
+        );
+
+        return (int) $total > 0;
+    }
+
+    public function supprimer(int $id): bool
+    {
+        return $this->db->delete('clients', 'id = ?', [$id]) > 0;
+    }
 }
