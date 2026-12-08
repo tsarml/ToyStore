@@ -32,6 +32,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/connexion', [ClientController::class, 'connexion']);
         $router->post('/deconnexion', [ClientController::class, 'deconnexion']);
         $router->get('/compte', [ClientController::class, 'compte']);
+        
         $router->get('/clients', [ClientAdminController::class, 'index']);
         $router->get('/clients/nouveau', [ClientAdminController::class, 'nouveau']);
         $router->post('/clients', [ClientAdminController::class, 'creer']);
