@@ -5,6 +5,11 @@
 {% block body %}
 <div class="card">
     <h1>Nos jouets</h1>
+
+    {% if is_admin %}
+        <p><a href="{{ base_url }}jouets/nouveau">+ Ajouter un jouet</a></p>
+    {% endif %}
+
     {% if jouets is empty %}
         <p>Aucun jouet pour le moment.</p>
     {% else %}

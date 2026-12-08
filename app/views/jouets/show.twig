@@ -12,6 +12,16 @@
     </p>
     {% if jouet.description %}<p>{{ jouet.description }}</p>{% endif %}
     <p>{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
+
+        {% if is_admin %}
+        <hr>
+        <p>
+            <a href="{{ base_url }}jouets/{{ jouet.id }}/modifier">Modifier</a>
+            |
+            <a href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">Supprimer</a>
+        </p>
+    {% endif %}
+
     <p><a href="{{ base_url }}jouets">← Retour aux jouets</a></p>
 </div>
 {% endblock %}

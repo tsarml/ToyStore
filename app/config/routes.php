@@ -24,8 +24,21 @@ $router->group('', function (Router $router) use ($config) {
     if (DatabaseFactory::isEnabled($config)) {
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+
+        // Catalogue public
         $router->get('/jouets', [JouetController::class, 'index']);
         $router->get('/jouets/@id:[0-9]+', [JouetController::class, 'show']);
+
+        // Administration des jouets
+        $router->get('/jouets/nouveau', [JouetController::class, 'nouveau']);
+        $router->post('/jouets', [JouetController::class, 'creer']);
+
+        $router->get('/jouets/@id:[0-9]+/modifier', [JouetController::class, 'modifierForm']);
+        $router->post('/jouets/@id:[0-9]+/modifier', [JouetController::class, 'modifier']);
+
+        $router->get('/jouets/@id:[0-9]+/supprimer', [JouetController::class, 'supprimerForm']);
+        $router->post('/jouets/@id:[0-9]+/supprimer', [JouetController::class, 'supprimer']);
+        
         $router->get('/inscription', [ClientController::class, 'inscriptionForm']);
         $router->post('/inscription', [ClientController::class, 'inscription']);
         $router->get('/connexion', [ClientController::class, 'connexionForm']);
