@@ -1,264 +1,103 @@
-# Flight PHP Skeleton
+**Reponse au pistes de recherche :**
 
-Official starter for [Flight PHP](https://docs.flightphp.com) — a fast, simple, extensible micro-framework.
+Comment stocker un mot de passe en sécurité ? 
+> il ne faut jamais stocker les mot de passe en clair. On utiliser les API native de php (password_hash() et password_verify()) car ces fonctions sont conçues spécifiquement pour la sécurité des mots de passe. source : (site php) 
 
-This repository is what you get from:
+Session ou jeton : quelle différence ?
+>Avec une session, le serveur garde les informations de l'utilisateur et donne au navigateur un simple identifiant (cookie). Avec un jeton (JWT), les informations sont dans le jeton lui-même, et le serveur n'a rien à garder. La session est plus simple à annuler, le jeton est pratique pour une API. Pour une application web classique avec CodeIgniter, je choisis la session. source (OWASP)
 
-```bash
-composer create-project flightphp/skeleton cool-project-name
-```
 
-It is built so **you can write every line yourself**, following one clear application pattern, and so **AI coding tools succeed** when you choose to use them. Same codebase either way.
+Authentification et autorisation : quelle différence ?
+>L'authentification répond à « Qui es-tu ? » (on vérifie l'identité avec l'e-mail et le mot de passe). L'autorisation répond à « Qu'as-tu le droit de faire ? » (on vérifie le rôle). On fait toujours la première avant la seconde. source (chatgpt)
 
----
+Où vérifier les droits ?
+>Il faut les vérifier côté serveur, à chaque demande. Cacher un bouton dans la page ne suffit pas, parce que quelqu'un peut taper l'adresse à la main. Par défaut, tout est interdit sauf ce qui est permis. source (chatgpt)
 
-## Who this is for
+Que désigne une route ?
+>Une route relie une adresse (par exemple /clients/5) à la fonction du code qui doit répondre. Elle permet d'avoir une adresse claire pour chaque écran. Dans FlightPHP, elles sont écrites dans le fichier app/Config/routes.php. source (URI Routing)
 
-| You… | Start here |
-|------|------------|
-| Want to code the app yourself | [Quick start](#quick-start) → [How you work day to day](#how-you-work-day-to-day) → [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
-| Use any AI coding agent | Same as above, then [AI-assisted development](#ai-assisted-development), root **`AGENTS.md`**, and **`SECURITY.md`** |
-| Are comparing to older Flight demos | [Flight docs ↔ this skeleton](#flight-docs--this-skeleton) |
 
-Flight’s **framework APIs** live in the docs and in `vendor/flightphp/core`. This skeleton’s job is a **default application layout** (folders, DI, config, views, models) so you are not inventing structure on day one.
+Comment traiter une adresse inexistante ?
+>Le serveur doit répondre avec le code 404, qui veut dire « page introuvable ». On affiche une page simple qui explique le problème et propose un lien vers l'accueil. source (MDN)
 
----
+Pagination côté client ou côté serveur ?
+>Côté client, on charge tout et on coupe dans le navigateur, ce qui devient lent quand il y a beaucoup de données. Côté serveur, on ne demande à la base que les lignes de la page affichée, avec LIMIT et OFFSET. source ( site PostgresSQL)
 
-## Requirements
+Comment trier et filtrer sans tout charger ?
+>On envoie le tri et le filtre dans l'adresse (par exemple ?tri=nom&q=stylo). Le serveur les met dans la requête SQL avec ORDER BY et WHERE, et ne renvoie que le résultat. On vérifie les noms de colonnes autorisés pour éviter les injections SQL. source (site PostgresSQL)
 
-- PHP 8.1+ recommended (app code stays careful about syntax; some deps such as Runway 1.x need 8.2+)
-- Composer
-- `ext-json`, `ext-pdo` (`pdo_sqlite` for the default database)
 
----
+En quoi consiste le problème N+1 ?
+>On fait une première requête pour avoir la liste (1), puis une requête de plus pour chaque élément (N), par exemple une par commande pour trouver son client. Si on a 100 commandes, cela fait 101 requêtes, et c'est lent. On le règle en chargeant toutes les données liées d'un coup. source (Vlad Mihalcea)
 
-## Create a project
+Comment réagir à un identifiant inexistant ?
+>Si on demande /clients/9999 et que ce client n'existe pas, on ne montre pas d'erreur technique. On renvoie un code 404 avec un message simple comme « Client introuvable ». Il faut toujours tester si la base a bien renvoyé un résultat avant d'afficher la fiche. source (MDN)
 
-```bash
-composer create-project flightphp/skeleton cool-project-name
-cd cool-project-name
-```
+Où valider les données ?
+>Il faut valider des deux côtés. Côté navigateur, c'est pratique pour l'utilisateur, car il voit l'erreur tout de suite. Côté serveur, c'est obligatoire pour la sécurité, car le navigateur peut être contourné. source (OWASP)
 
-That step copies `config_sample.php` → `config.php`, `.env.example` → `.env` (when present), creates cache/log dirs, and writes `.runway-config.json` if needed.
 
----
+Comment éviter le double envoi ?
+>On désactive le bouton après le premier clic. Côté serveur, on utilise le modèle « Post/Redirect/Get » : après l'envoi, on redirige vers une autre page, et un rafraîchissement ne renvoie plus le formulaire. On peut aussi utiliser un jeton unique par formulaire. source (Wikipédia)
 
-## Quick start
+Suppression logique ou définitive ?
+>La suppression définitive efface la ligne pour toujours. La suppression logique garde la ligne et la marque comme supprimée. La logique est plus sûre pour les clients et les commandes, car on peut les récupérer et garder l'historique. Source (Chatgpt)
 
-```bash
-# Optional: edit .env or app/config/config.php
-composer start
-# → http://localhost:8000
 
-# Sample data (posts table + ActiveRecord example)
-php runway migrate
-# → http://localhost:8000/posts
-# → http://localhost:8000/api/posts
-```
+Que devient une donnée liée ?
+>Cela dépend de la règle choisie sur la clé étrangère. RESTRICT interdit de supprimer tant qu'il reste des données liées, CASCADE supprime aussi les données liées. source (Chatgpt)
 
-### Docker
+Quels indicateurs pour ce métier ?
+>Pour une boutique de jouets, on choisis peu d'indicateurs, mais utiles : le chiffre d'affaires du mois, le nombre de commandes, les jouets les plus vendus et les jouets presque en rupture de stock. Il vaut mieux 4 indicateurs clairs que 15 confus. source (Tips for designing a great dashboard)
 
-```bash
-docker compose up -d
-# → http://localhost:8080
-```
 
-### Vagrant
+Quel graphique pour quelle donnée ?
+>Une courbe montre une évolution dans le temps, par exemple les ventes par mois, ce qui permet de voir la hausse. Un diagramme en barres compare des catégories, par exemple les ventes par type de jouet (peluches, jeux de société, puzzles). source (site datavizcatalogue)
 
-```bash
-vagrant up
-# → http://localhost:8000
-```
+Quelles modifications demandent une vérification supplémentaire ?
+>: Les modifications sensibles : le mot de passe, l'e-mail et la suppression du compte. Avant de les accepter, on demande l'ancien mot de passe. Cela protège le compte si quelqu'un utilise un ordinateur laissé ouvert. source (OWASP)
 
----
 
-## Project structure
+Quels états prévoir pour chaque écran ?
+>Il en faut quatre : chargement , vide , erreur et succès. L'utilisateur doit toujours savoir ce qui se passe. source (Nielsen Norman group)
 
-```
-project-root/
-├── README.md             # You are here (humans first)
-├── AGENTS.md             # Root AI instructions (source of truth)
-├── SECURITY.md           # Security policy (secrets, headers, reporting)
-├── .env.example          # Documented env overlays (secrets / deploy)
-├── public/index.php      # Web entry only
-├── app/
-│   ├── config/           # bootstrap, routes, services + AGENTS.md
-│   ├── Utils/            # Config, Env, DatabaseFactory + AGENTS.md
-│   ├── Controller/       # App\Controller\* + AGENTS.md
-│   ├── Middleware/       # App\Middleware\* + AGENTS.md
-│   ├── Model/            # App\Model\* + AGENTS.md
-│   ├── commands/         # Runway CLI + AGENTS.md
-│   ├── views/            # Twig + AGENTS.md
-│   ├── cache/
-│   └── log/
-├── migrations/           # SQL + AGENTS.md
-└── tests/                # PHPUnit + AGENTS.md
-```
 
-Namespaces are **`App\…`** (PascalCase folders: `Controller`, not `controllers`). Framework code stays **`flight\…`**.
+Comment présenter une erreur sans détail technique ?
+>On écrit une phrase simple qui dit ce qui s'est passé et ce qu'on peut faire, par exemple « Impossible d'enregistrer. Réessayez dans un instant ». Le détail technique va dans un fichier de log, que seul le développeur lit. Montrer les détails à l'utilisateur est aussi un risque de sécurité. source (OWASP)
 
----
 
-## How you work day to day
+Que désigne un persona ?
+>C'est un utilisateur imaginaire, mais réaliste, qui représente un groupe de vrais utilisateurs. Il a un nom, un métier, des besoins et des problèmes. Il aide l'équipe à décider en pensant à des personnes plutôt qu'à « tout le monde ». source (Personas Make Users Memorable)
 
-You do not need an AI tool. The loop is:
+Que désigne un parcours utilisateur ?
+>C'est la suite d'étapes qu'une personne suit pour atteindre un but, par exemple « s'inscrire, créer un client, créer une commande de jouets ». On note aussi ce qu'elle pense et ressent à chaque étape. Cela montre où elle risque de se perdre. source (chatgpt)
 
-1. **Route** — add a line in `app/config/routes.php`
-2. **Controller** — class under `app/Controller/` with constructor injection
-3. **View or JSON** — Twig under `app/views/`, or `$this->app->json(...)`
-4. **Database (optional)** — migration in `migrations/`, model under `app/Model/`, inject `SimplePdo`
+Comment organiser un menu ?
+>On met peu d'éléments, avec des mots que l'utilisateur comprend, et on groupe ce qui va ensemble (Clients, Jouets, Commandes). Les éléments les plus utilisés viennent en premier. Le menu doit rester au même endroit sur tous les écrans. source (Menu-Design Checklist)
 
-### Minimal controller
+Que montre un tri par cartes ?
+>On donne à de vrais utilisateurs des cartes avec les noms des pages, et ils les rangent par groupes à leur façon. Cela montre comment ils pensent, et on peut s'en servir pour construire le menu. source (Card Sorting)
 
-```php
-namespace App\Controller;
+Que contient une charte graphique ?
+>Elle fixe l'identité visuelle : le logo, les couleurs, les polices, le style des images et les règles pour les utiliser. Grâce à elle, toutes les pages se ressemblent. source (Wikipédia)
 
-use flight\Engine;
+Grille, échelle d'espacement, hiérarchie typographique : quelles pratiques courantes ?
+>On utilise une grille de colonnes (souvent 12) pour aligner les éléments. Pour les espaces, on prend des multiples de 8 px (8, 16, 24…). Pour les textes, on a quelques tailles claires : un grand titre, des sous-titres et un texte normal. source (chatgpt)
 
-class HelloController
-{
-    private $app;
+Quel contraste minimal recommandé ?
+>Selon les règles WCAG 2.2 (niveau AA), le rapport de contraste doit être d'au moins 4,5 contre 1 pour un texte normal, et 3 contre 1 pour un grand texte. On peut le mesurer avec un outil de test de contraste. source (critère 1.4.3 Contrast)
 
-    public function __construct(Engine $app)
-    {
-        $this->app = $app;
-    }
+Quelle taille pour une zone tactile ?
+>WCAG 2.2 demande au minimum 24 × 24 pixels (niveau AA). Une taille de 44 × 44 pixels est recommandée pour être plus confortable (niveau AAA, et aussi conseillée par Apple). source (apple)
 
-    public function index(): void
-    {
-        $this->app->render('welcome', [
-            'message' => 'Hello from a controller',
-        ]);
-    }
-}
-```
+Que désigne un design system ?
+>C'est un ensemble de règles et de composants réutilisables (boutons, champs, couleurs, espaces) avec leur mode d'emploi. Il garde l'interface cohérente et fait gagner du temps, surtout quand on est plusieurs. source (Design Systems 101)
 
-```php
-// app/config/routes.php
-$router->get('/hello', [HelloController::class, 'index']);
-```
+Quels états faut-il dessiner pour un composant ?
+>Au minimum : normal, survol, focus (sélectionné au clavier), actif (cliqué), désactivé et erreur. Chacun doit se voir clairement. source (Material Design 3)
 
-Dice builds the controller and injects the **same** `Engine` instance used at boot (see `app/config/services.php`). That matches Flight’s dependency-injection and unit-testing guidance: prefer `$app` / injected services over the static `Flight::` facade in application classes.
+Quels outils de maquette existent ?
+>Figma est très utilisé et marche à deux en même temps, ce qui convient bien à un binôme. Penpot est gratuit et open source. Il y a aussi Balsamiq pour de simples croquis. source (chatgpt)
 
-### Configuration
-
-Three layers:
-
-1. **`.env`** — secrets and deploy overrides (`DB_PASSWORD`, `APP_ENV`, Docker)
-2. **`app/config/config.php`** — structured **literal** defaults (safe for `runway config:set`)
-3. **Bootstrap merge** — mapped env keys win when set (`App\Utils\Config::mergeEnv`)
-
-| Task | Where |
-|------|--------|
-| Local defaults / non-secret flags | `config.php` or `php runway config:set …` |
-| Secrets / production | `.env` (gitignored) |
-| Read file config | `php runway config:get` |
-
-Do **not** put `$_ENV[...]` expressions inside `config.php`. Runway rewrites that file as static PHP and would bake resolved values (including secrets) into the file.
-
-Full env→config map: **`AGENTS.md`**.
-
-### Useful commands
-
-| Command | Purpose |
-|---------|---------|
-| `composer start` | PHP built-in server on port 8000 |
-| `composer test` | PHPUnit |
-| `composer analyse` | PHPStan level 8 |
-| `composer check` | PHPUnit + PHPStan |
-| `php runway migrate` | Apply migrations for active driver (`.sql` / `.mysql.sql`) |
-| `php runway --help` | List CLI commands |
-| `php runway config:get` / `config:set` | File config helpers |
-
-Only rely on commands that actually appear in `php runway --help` for your install.
-
----
-
-## Stack (this skeleton’s defaults)
-
-| Concern | Choice | Why this default |
-|---------|--------|------------------|
-| Framework | [flightphp/core](https://docs.flightphp.com) (`Engine`, `SimplePdo`) | Long-term Flight APIs |
-| DI | [Dice](https://docs.flightphp.com/en/v3/learn/dependency-injection-container) + Engine substitutions | Testable controllers; official DI pattern |
-| Views | [Twig](https://twig.symfony.com/) | Wide ecosystem; `$app->render()` is mapped to Twig |
-| Models | [ActiveRecord](https://docs.flightphp.com/awesome-plugins/active-record) | One model story |
-| DB connection | [`SimplePdo`](https://docs.flightphp.com/en/v3/learn/simple-pdo) | Preferred over deprecated PdoWrapper |
-| Sessions | [flightphp/session](https://docs.flightphp.com/awesome-plugins/session) | Injectable; avoid raw `$_SESSION` |
-| CLI | [Runway](https://docs.flightphp.com/awesome-plugins/runway) | Migrations + scaffolding host |
-| Debugger | Tracy (+ tracy-extensions in dev) | Error UX in development |
-
-These are **deliberate product defaults for the official starter**, not the only way to use Flight. A micro app can still be a single file and `Flight::route()` — that path is documented in core docs / zip installs, not duplicated here.
-
----
-
-## Flight docs ↔ this skeleton
-
-Docs teach the **framework**. The skeleton fixes an **application shape** so copy-paste from tutorials does not fight the tree. When they differ, **prefer this repository’s layout for code you add under `app/`**, and use docs for method names, options, and plugins.
-
-| Topic | Docs often show | This skeleton expects |
-|-------|-----------------|------------------------|
-| Entry / demo style | `Flight::route(...)`, sometimes one-file | `public/index.php` → bootstrap → `routes.php` + controllers |
-| App handle | `Flight::…` static facade | Inject `flight\Engine $app` in controllers/middleware; bootstrap may still call `Flight::app()` |
-| Controllers | Various namespaces / ad hoc classes | `App\Controller\…` → `app/Controller/` |
-| Routing file | Inline in index or mixed | All HTTP routes in `app/config/routes.php` |
-| Views | Built-in PHP views, Latte examples, etc. | **Twig only** under `app/views/`; `$app->render('name', $data)` |
-| Database helper | Older **PdoWrapper** examples still around | **`SimplePdo`** (PdoWrapper is deprecated as of core 3.18) |
-| Models | Raw SQL, or ActiveRecord in plugin docs | ActiveRecord under `App\Model\`; connection is SimplePdo |
-| Config | Arrays, env snippets, register() | Literal `config.php` + `.env` overlay; inject `App\Utils\Config` |
-| DI | Optional / several containers | Dice wired in `services.php` with **Engine substitutions** |
-| Testing | Construct controller with `new Engine()` + mocks | Same idea; see `tests/Unit/` and the [unit testing guide](https://docs.flightphp.com/en/v3/guides/unit-testing) |
-
-**Reading docs without fighting the skeleton**
-
-1. Learn the API from docs (`request()`, `json()`, `route` patterns, middleware `before`, ActiveRecord methods, SimplePdo helpers).
-2. Place new code in this tree (`Controller`, `Middleware`, `Model`, `views`, `routes.php`, `services.php`).
-3. Prefer constructor injection over new static `Flight::` calls inside app classes.
-4. If a doc example uses `Flight::db()` or `Flight::render()`, the equivalent here is usually injected `SimplePdo` / `$this->app->render()` (render is already mapped to Twig).
-
-**Where docs and skeleton already agree**
-
-Flight’s own [unit testing guide](https://docs.flightphp.com/en/v3/guides/unit-testing) steers away from `Flight::` globals toward `Engine` injection and DI — the same stance this skeleton takes for `app/` code. Short facade examples in learn pages remain valid for quick experiments; they are not the house style for this starter.
-
-**Docs site updates**
-
-Install / structure pages on docs.flightphp.com should stay in sync with this README (especially `App\` namespaces and Twig/SimplePdo defaults) whenever the skeleton ships a breaking layout change. Until then, **this README is the source of truth for create-project layout**.
-
----
-
-## AI-assisted development (optional)
-
-Nothing in the runtime requires an AI tool. There is **no create-project question** about which assistant you use.
-
-This repo standardizes on the open **`AGENTS.md`** convention only (no separate Copilot / Cursor / Gemini / Windsurf rule files):
-
-| File | Role |
-|------|------|
-| **[AGENTS.md](AGENTS.md)** | Root rules + **routing table** to scoped files |
-| **`app/**/AGENTS.md`**, **`migrations/AGENTS.md`**, **`tests/AGENTS.md`** | Light, area-specific tips (controllers, Twig, Runway, …) loaded when working in that tree |
-| **[SECURITY.md](SECURITY.md)** | Secrets, headers, XSS/SQL, reporting — keep security deliberate and separate |
-
-If you use an AI assistant:
-
-1. Point it at root **`AGENTS.md`** (and let it follow links to scoped files when editing those folders).
-2. Prefer [docs.flightphp.com](https://docs.flightphp.com) and MCP `https://mcp.flightphp.com/mcp`.
-3. Verify APIs under `vendor/flightphp/core` — do not invent Flight methods.
-4. **Project AGENTS / SECURITY win** over generic training data.
-5. After application-code changes: add/update unit tests and run **`composer check`** (PHPUnit + PHPStan level 8).
-
-Hand-written and AI-generated code should look the same: one controller style, one config path, one view layer.
-
----
-
-## First customization checklist
-
-1. Add a route in `app/config/routes.php`
-2. Add `app/Controller/YourController.php` (constructor injection)
-3. Add a Twig template under `app/views/` **or** return JSON from the controller
-4. For DB: SQL file in `migrations/` (`.sql` for SQLite, `.mysql.sql` for MySQL), `php runway migrate`, model in `app/Model/`, inject `SimplePdo`
-5. After code changes: add/update tests, then run `composer check` (PHPUnit + PHPStan level 8)
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+Comment mener un test avec peu d'utilisateurs ?
+>On demande à environ 5 personnes de faire des tâches simples, par exemple « crée une commande », pendant qu'on les regarde sans les aider. Avec 5 personnes, on trouve déjà la plupart des gros problèmes. On corrige, puis on refait un petit test. source (chatgpt)

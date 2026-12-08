@@ -16,7 +16,6 @@ use flight\net\Router;
 use App\Controller\ClientAdminController;
 use App\Controller\JouetController;
 use App\Controller\ClientController;
-use App\Controller\ClientAdminController;
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);

@@ -14,15 +14,12 @@
 {% block body %}
 <div class="card">
     <h1>Nos jouets</h1>
-<<<<<<< HEAD
+
+    <p class="muted">{{ total }} jouet{{ total > 1 ? 's' : '' }}</p>
 
     {% if is_admin %}
-        <p><a href="{{ base_url }}jouets/nouveau">+ Ajouter un jouet</a></p>
+        <p><a class="btn" href="{{ base_url }}jouets/nouveau">+ Ajouter un jouet</a></p>
     {% endif %}
-=======
-    <p class="muted">{{ total }} jouet{{ total > 1 ? 's' : '' }}</p>
-    {% if admin %}<p><a class="btn" href="{{ base_url }}jouets/nouveau">Ajouter un jouet</a></p>{% endif %}
->>>>>>> 3f311668bc6a74e4b84bff182c705315903cbcf5
 
     {% if jouets is empty %}
         <p>Aucun jouet pour le moment.</p>

@@ -14,33 +14,26 @@
 {% block body %}
 <div class="card">
     <h1>{{ jouet.nom }}</h1>
+
     <p class="muted">
         {% if jouet.categorie %}{{ jouet.categorie }} · {% endif %}
         {% if jouet.reference %}Réf. {{ jouet.reference }} · {% endif %}
         {{ jouet.prix|number_format(2, ',', ' ') }} €
     </p>
-    {% if jouet.description %}<p>{{ jouet.description }}</p>{% endif %}
-    <p>{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
 
-<<<<<<< HEAD
-        {% if is_admin %}
-        <hr>
-        <p>
-            <a href="{{ base_url }}jouets/{{ jouet.id }}/modifier">Modifier</a>
-            |
-            <a href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">Supprimer</a>
-        </p>
+    {% if jouet.description %}
+        <p>{{ jouet.description }}</p>
     {% endif %}
 
-    <p><a href="{{ base_url }}jouets">← Retour aux jouets</a></p>
-=======
+    <p>{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
+
     <div class="actions">
         <a href="{{ base_url }}jouets">← Retour aux jouets</a>
-        {% if admin %}
+
+        {% if is_admin %}
             <a class="btn" href="{{ base_url }}jouets/{{ jouet.id }}/modifier">Modifier</a>
             <a class="btn danger" href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">Supprimer</a>
         {% endif %}
     </div>
->>>>>>> 3f311668bc6a74e4b84bff182c705315903cbcf5
 </div>
 {% endblock %}

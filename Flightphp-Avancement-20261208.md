@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (user git) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (user git) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (user git) | Soon21Aura |
+| ETU 1 (numéro étudiant du membre 1) | ETU004159 |
+| Membre 2 (user git) | tsarml |
+| ETU 2 (numéro étudiant du membre 2) | ETU004274 |
+| Contexte choisi (gargote, papeterie, autre) | Vente de jouet |
+| Nom du projet | ToyStore |
+| Adresse du dépôt Git | https://github.com/tsarml/ToyStore.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,11 +22,11 @@
 
 ## Prérequis : niveau 1 validé
 
-- [ ] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
-- [ ] Les rôles et la protection des routes fonctionnent
-- [ ] Les clients : liste, détail, création, modification et suppression avec confirmation
-- [ ] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
-- [ ] Le `README` permet de lancer le projet
+- [x] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
+- [x] Les rôles et la protection des routes fonctionnent
+- [x] Les clients : liste, détail, création, modification et suppression avec confirmation
+- [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
+- [x] Le `README` permet de lancer le projet
 
 **Points du niveau 1 encore fragiles à corriger avant de continuer :** …
 
@@ -36,7 +36,7 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | À faire | … |
+| 1 | Produits et catégories | Terminé | 08-12-2026 |
 | 2 | Commandes et lignes de commande | À faire | … |
 | 3 | Tri, recherche et filtres | À faire | … |
 | 4 | Formulaires complets | À faire | … |
@@ -53,15 +53,17 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
-| Liste des produits avec leur catégorie | [ ] | … | … |
-| Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
+| Tables `Category` et `Product` ajoutées au schéma | [x] | 08-12-2026 | ETU004159 |
+| Liste des produits avec leur catégorie | [x] | 08-12-2026  | ETU004274 |
+| Détail d'un produit | [x] | 08-12-2026  | ETU4274 |
+| Création et modification d'un produit (prix, stock, catégorie) | [x] | 08-12-2026  | les deux |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 08-12-2026  | les deux |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-…
+-Clés étrangères : La table `jouets` possède une clé étrangère `categorie_id` qui référence la table `categories`. Cela permet d'associer chaque jouet à une catégorie existante et d'éviter les références à des catégories inexistantes.
+-Contraintes sur le prix : Le prix doit être positif ou nul afin d'éviter les valeurs négatives.
+-Contraintes sur le stock : Le stock doit être un nombre entier positif ou nul. Cela empêche d'enregistrer des quantités négatives ou des valeurs décimales.
 
 ---
 
