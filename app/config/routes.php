@@ -10,13 +10,14 @@
 
 use App\Controller\HomeController;
 use App\Controller\PostController;
-use App\Controller\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 use App\Controller\ClientAdminController;
 use App\Controller\JouetController;
 use App\Controller\ClientController;
 use App\Controller\CategorieController;
+
+use App\Middleware\SecurityHeadersMiddleware;
 
 
 
