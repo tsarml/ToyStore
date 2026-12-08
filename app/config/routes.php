@@ -10,12 +10,16 @@
 
 use App\Controller\HomeController;
 use App\Controller\PostController;
-use App\Middleware\SecurityHeadersMiddleware;
 use App\Utils\DatabaseFactory;
 use flight\net\Router;
 use App\Controller\ClientAdminController;
 use App\Controller\JouetController;
 use App\Controller\ClientController;
+use App\Controller\CategorieController;
+
+use App\Middleware\SecurityHeadersMiddleware;
+
+
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
@@ -26,24 +30,55 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/accueil', [HomeController::class, 'accueil']);
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
+
+        // Catalogue public
         $router->get('/jouets', [JouetController::class, 'index']);
         $router->get('/jouets/@id:[0-9]+', [JouetController::class, 'show']);
+
+        // Administration des jouets
+        $router->get('/jouets/nouveau', [JouetController::class, 'nouveau']);
+        $router->post('/jouets', [JouetController::class, 'creer']);
+
+        $router->get('/jouets/@id:[0-9]+/modifier', [JouetController::class, 'modifierForm']);
+        $router->post('/jouets/@id:[0-9]+/modifier', [JouetController::class, 'modifier']);
+
+        $router->get('/jouets/@id:[0-9]+/supprimer', [JouetController::class, 'supprimerForm']);
+        $router->post('/jouets/@id:[0-9]+/supprimer', [JouetController::class, 'supprimer']);
+
+        // Catalogue des catégories
+        $router->get('/categories', [CategorieController::class, 'index']);
+
+        // Administration des catégories
+        $router->get('/categories/nouveau', [CategorieController::class, 'nouveau']);
+        $router->post('/categories', [CategorieController::class, 'creer']);
+
+        $router->get('/categories/@id:[0-9]+/modifier', [CategorieController::class, 'modifierForm']);
+        $router->post('/categories/@id:[0-9]+/modifier', [CategorieController::class, 'modifier']);
+
+        $router->get('/categories/@id:[0-9]+/supprimer', [CategorieController::class, 'supprimerForm']);
+        $router->post('/categories/@id:[0-9]+/supprimer', [CategorieController::class, 'supprimer']);
+
+        // Inscription et connexion
         $router->get('/inscription', [ClientController::class, 'inscriptionForm']);
         $router->post('/inscription', [ClientController::class, 'inscription']);
         $router->get('/connexion', [ClientController::class, 'connexionForm']);
         $router->post('/connexion', [ClientController::class, 'connexion']);
         $router->post('/deconnexion', [ClientController::class, 'deconnexion']);
         $router->get('/compte', [ClientController::class, 'compte']);
-        
+
+        // Administration des clients
         $router->get('/clients', [ClientAdminController::class, 'index']);
         $router->get('/clients/nouveau', [ClientAdminController::class, 'nouveau']);
         $router->post('/clients', [ClientAdminController::class, 'creer']);
+
         $router->get('/clients/@id:[0-9]+', [ClientAdminController::class, 'show']);
         $router->get('/clients/@id:[0-9]+/modifier', [ClientAdminController::class, 'modifierForm']);
         $router->post('/clients/@id:[0-9]+/modifier', [ClientAdminController::class, 'modifier']);
+
         $router->get('/clients/@id:[0-9]+/supprimer', [ClientAdminController::class, 'supprimerForm']);
         $router->post('/clients/@id:[0-9]+/supprimer', [ClientAdminController::class, 'supprimer']);
 
+        // API
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
             $router->get('/posts/@id:[0-9]+', [PostController::class, 'apiShow']);

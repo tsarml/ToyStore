@@ -6,13 +6,13 @@ namespace App\Utils;
 
 use flight\database\SimplePdo;
 
-/**
- * Logique métier des clients : validation, inscription, authentification.
- * Aucune dépendance au web : testable seule.
- */
 class ClientService
 {
-    /** @var SimplePdo */
+   
+    public const PAR_PAGE = 8;
+
+     public const ROLES = ['client', 'admin'];
+
     private $db;
 
     public function __construct(SimplePdo $db)
@@ -20,20 +20,18 @@ class ClientService
         $this->db = $db;
     }
 
-    /**
-     * @param array<string,mixed> $data nom, email, telephone, adresse, mot_de_passe, confirmation
-     * @return array<string,string> Erreurs par champ (vide si tout est valide)
-     */
     public function validerInscription(array $data): array
     {
         $errors = [];
 
         $nom = trim((string) ($data['nom'] ?? ''));
+
         if ($nom === '' || mb_strlen($nom) > 100) {
             $errors['nom'] = 'Le nom est obligatoire (100 caractères maximum).';
         }
 
         $email = trim((string) ($data['email'] ?? ''));
+
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $errors['email'] = 'Adresse e-mail invalide.';
         } elseif ($this->emailExiste($email)) {
@@ -41,11 +39,13 @@ class ClientService
         }
 
         $telephone = trim((string) ($data['telephone'] ?? ''));
+
         if ($telephone !== '' && preg_match('/^[0-9+\s().-]{6,20}$/', $telephone) !== 1) {
             $errors['telephone'] = 'Numéro de téléphone invalide.';
         }
 
         $mdp = (string) ($data['mot_de_passe'] ?? '');
+
         if (strlen($mdp) < 8) {
             $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères.';
         } elseif ($mdp !== (string) ($data['confirmation'] ?? '')) {
@@ -63,12 +63,6 @@ class ClientService
         ) > 0;
     }
 
-    /**
-     * Crée un client (rôle "client") et retourne son id.
-     * Valider avant avec validerInscription().
-     *
-     * @param array<string,mixed> $data
-     */
     public function inscrire(array $data): int
     {
         $id = $this->db->insert('clients', [
@@ -83,11 +77,6 @@ class ClientService
         return (int) $id;
     }
 
-    /**
-     * Vérifie l'e-mail et le mot de passe. Retourne le client ou null.
-     *
-     * @return array<string,mixed>|null id, nom, email, role
-     */
     public function authentifier(string $email, string $motDePasse): ?array
     {
         $client = $this->db->fetchRow(
@@ -95,7 +84,6 @@ class ClientService
             [strtolower(trim($email))]
         );
 
-        // Hash factice : même durée de calcul que l'e-mail existe ou non
         $hash = $client !== null
             ? (string) $client['mot_de_passe_hash']
             : '$2y$10$usesomesillystringforsalt.abcdefghijklmnopqrstuvwxyz012';
@@ -112,9 +100,6 @@ class ClientService
         ];
     }
 
-    /**
-     * @return array<string,mixed>|null
-     */
     public function trouver(int $id): ?array
     {
         $client = $this->db->fetchRow(
@@ -122,7 +107,11 @@ class ClientService
             [$id]
         );
 
-        return $client === null ? null : [
+        if ($client === null) {
+            return null;
+        }
+
+        return [
             'id' => (int) $client['id'],
             'nom' => (string) $client['nom'],
             'email' => (string) $client['email'],
@@ -132,61 +121,45 @@ class ClientService
         ];
     }
 
-    // -----------------------------------------------------------------
-    // Gestion (CRUD) des clients par un administrateur
-    // -----------------------------------------------------------------
-
-    public const PAR_PAGE = 8;
-    public const ROLES = ['client', 'admin'];
-
-    /**
-     * @return array{items: array<int,array<string,mixed>>, page: int, pages: int, total: int}
-     */
-    public function lister(int $page, int $parPage = self::PAR_PAGE): array
+    public function lister(int $page = 1, int $parPage = self::PAR_PAGE): array
     {
         $parPage = max(1, $parPage);
-        $total = (int) $this->db->fetchField('SELECT COUNT(*) FROM clients');
+
+        $total = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM clients'
+        );
+
         $pages = max(1, (int) ceil($total / $parPage));
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * $parPage;
 
-        // LIMIT / OFFSET : entiers déjà castés, donc sans risque d'injection
-        $rows = $this->db->fetchAll(
-            'SELECT id, nom, email, telephone, role FROM clients ORDER BY nom, id LIMIT '
-                . (int) $parPage . ' OFFSET ' . (int) $offset
+        $items = $this->db->fetchAll(
+            'SELECT id, nom, email, telephone, adresse, role
+             FROM clients
+             ORDER BY nom, id
+             LIMIT ' . $parPage . ' OFFSET ' . $offset
         );
 
-        $items = [];
-        foreach ($rows as $row) {
-            $items[] = [
-                'id' => (int) $row['id'],
-                'nom' => (string) $row['nom'],
-                'email' => (string) $row['email'],
-                'telephone' => (string) $row['telephone'],
-                'role' => (string) $row['role'],
-            ];
-        }
-
-        return ['items' => $items, 'page' => $page, 'pages' => $pages, 'total' => $total];
+        return [
+            'items' => $items,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+        ];
     }
 
-    /**
-     * Valide le formulaire de création (id = null) ou de modification.
-     * Le mot de passe est obligatoire à la création, facultatif ensuite.
-     *
-     * @param array<string,mixed> $data nom, email, telephone, adresse, role, mot_de_passe
-     * @return array<string,string>
-     */
     public function validerGestion(array $data, ?int $id = null): array
     {
         $errors = [];
 
         $nom = trim((string) ($data['nom'] ?? ''));
+
         if ($nom === '' || mb_strlen($nom) > 100) {
             $errors['nom'] = 'Le nom est obligatoire (100 caractères maximum).';
         }
 
         $email = strtolower(trim((string) ($data['email'] ?? '')));
+
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $errors['email'] = 'Adresse e-mail invalide.';
         } elseif ($this->emailPrisParAutre($email, $id)) {
@@ -194,6 +167,7 @@ class ClientService
         }
 
         $telephone = trim((string) ($data['telephone'] ?? ''));
+
         if ($telephone !== '' && preg_match('/^[0-9+\s().-]{6,20}$/', $telephone) !== 1) {
             $errors['telephone'] = 'Numéro de téléphone invalide.';
         }
@@ -202,13 +176,16 @@ class ClientService
             $errors['adresse'] = "L'adresse ne doit pas dépasser 255 caractères.";
         }
 
-        if (!in_array((string) ($data['role'] ?? ''), self::ROLES, true)) {
+        $role = (string) ($data['role'] ?? '');
+
+        if (!in_array($role, self::ROLES, true)) {
             $errors['role'] = 'Rôle invalide.';
         }
 
         $mdp = (string) ($data['mot_de_passe'] ?? '');
-        if ($id === null && $mdp === '') {
-            $errors['mot_de_passe'] = 'Le mot de passe est obligatoire.';
+
+        if ($id === null && strlen($mdp) < 8) {
+            $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères.';
         } elseif ($mdp !== '' && strlen($mdp) < 8) {
             $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères.';
         }
@@ -216,9 +193,6 @@ class ClientService
         return $errors;
     }
 
-    /**
-     * @param array<string,mixed> $data Données déjà validées
-     */
     public function creerGestion(array $data): int
     {
         return (int) $this->db->insert('clients', [
@@ -231,11 +205,6 @@ class ClientService
         ]);
     }
 
-    /**
-     * Met à jour un client. Le mot de passe n'est changé que s'il est rempli.
-     *
-     * @param array<string,mixed> $data Données déjà validées
-     */
     public function modifier(int $id, array $data): void
     {
         $colonnes = [
@@ -247,6 +216,7 @@ class ClientService
         ];
 
         $mdp = (string) ($data['mot_de_passe'] ?? '');
+
         if ($mdp !== '') {
             $colonnes['mot_de_passe_hash'] = password_hash($mdp, PASSWORD_DEFAULT);
         }
@@ -254,16 +224,13 @@ class ClientService
         $this->db->update('clients', $colonnes, 'id = ?', [$id]);
     }
 
-    /**
-     * Supprime le client. Retourne false s'il a des paniers.
-     */
     public function supprimer(int $id): bool
     {
         if ($this->aDesPaniers($id)) {
             return false;
         }
-        $this->db->delete('clients', 'id = ?', [$id]);
-        return true;
+
+        return $this->db->delete('clients', 'id = ?', [$id]) > 0;
     }
 
     public function aDesPaniers(int $id): bool
