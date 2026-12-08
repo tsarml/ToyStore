@@ -1,0 +1,35 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ titre }} — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>{{ titre }}</h1>
+
+    <form method="POST" action="{{ base_url }}{{ action }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div>
+            <label for="nom">Nom de la catégorie</label>
+            <input
+                type="text"
+                id="nom"
+                name="nom"
+                value="{{ categorie.nom|default('') }}"
+                maxlength="100"
+                required
+            >
+
+            {% if errors.nom is defined %}
+                <p>{{ errors.nom }}</p>
+            {% endif %}
+        </div>
+
+        <button type="submit">
+            {{ creation ? 'Ajouter' : 'Enregistrer' }}
+        </button>
+
+        <a href="{{ base_url }}categories">Annuler</a>
+    </form>
+</div>
+{% endblock %}

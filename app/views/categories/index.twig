@@ -1,0 +1,58 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Catégories — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Nos catégories</h1>
+
+    {% if is_admin %}
+        <a href="{{ base_url }}categories/nouveau">Ajouter une catégorie</a>
+    {% endif %}
+
+    {% if categories is empty %}
+        <p>Aucune catégorie pour le moment.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Nombre de jouets</th>
+                    {% if is_admin %}
+                        <th>Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for categorie in categories %}
+                    <tr>
+                        <td>{{ categorie.nom }}</td>
+                        <td>{{ categorie.nombre_jouets }}</td>
+
+                        {% if is_admin %}
+                            <td>
+                                <a href="{{ base_url }}categories/{{ categorie.id }}/modifier">Modifier</a>
+                                <a href="{{ base_url }}categories/{{ categorie.id }}/supprimer">Supprimer</a>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if pages > 1 %}
+        <nav>
+            {% if page > 1 %}
+                <a href="?page={{ page - 1 }}">Précédent</a>
+            {% endif %}
+
+            <span>Page {{ page }} / {{ pages }}</span>
+
+            {% if page < pages %}
+                <a href="?page={{ page + 1 }}">Suivant</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

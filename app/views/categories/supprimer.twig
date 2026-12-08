@@ -1,0 +1,29 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Supprimer une catégorie — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Supprimer une catégorie</h1>
+
+    <p>Catégorie : <strong>{{ categorie.nom }}</strong></p>
+
+    {% if bloque %}
+        <p>
+            Impossible de supprimer cette catégorie :
+            elle contient encore {{ categorie.nombre_jouets }} jouet(s).
+        </p>
+
+        <a href="{{ base_url }}categories">Retour aux catégories</a>
+    {% else %}
+        <p>Voulez-vous vraiment supprimer cette catégorie ?</p>
+
+        <form method="POST" action="{{ base_url }}categories/{{ categorie.id }}/supprimer">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <button type="submit">Confirmer la suppression</button>
+            <a href="{{ base_url }}categories">Annuler</a>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}
