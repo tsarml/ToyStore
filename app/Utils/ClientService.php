@@ -232,4 +232,31 @@ class ClientService
 
         return (int) $id;
     }
+
+    public function modifier(int $id, array $data): void
+    {
+        $champs = [
+            'nom' => trim((string) $data['nom']),
+            'email' => strtolower(trim((string) $data['email'])),
+            'telephone' => trim((string) ($data['telephone'] ?? '')),
+            'adresse' => trim((string) ($data['adresse'] ?? '')),
+            'role' => (string) $data['role'],
+        ];
+
+        $motDePasse = (string) ($data['mot_de_passe'] ?? '');
+
+        if ($motDePasse !== '') {
+            $champs['mot_de_passe_hash'] = password_hash(
+                $motDePasse,
+                PASSWORD_DEFAULT
+            );
+        }
+
+        $this->db->update(
+            'clients',
+            $champs,
+            'id = ?',
+            [$id]
+        );
+    }
 }
