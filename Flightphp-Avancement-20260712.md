@@ -29,7 +29,7 @@
 | 4 | Cahier des charges lu et note de recherche commencée | Terminé | 07-12-2026 |
 | 5 | Modèle de données et base SQLite | Terminer | 07-12-2026 |
 | 6 | Première entité de bout en bout (clients) | Terminer| 07-12-2026 |
-| 7 | Authentification et rôles | En cours | … |
+| 7 | Authentification et rôles | Terminé | 08-12-2026 |
 | 8 | Maquettes et retours visuels | À faire | … |
 | 9 | Jalon de fin de séance | À faire | … |
 
@@ -194,17 +194,20 @@ Le contrôleur traite les requêtes web, tandis que `ClientService` regroupe la 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Inscription | [x] | 08/12/2026 | ETU004159 et ETU004274 |
+| Connexion avec mot de passe haché | [x] | 08/12/2026 | ETU004159 et ETU004274 |
+| Déconnexion | [x] | 08/12/2026 | ETU004159 et ETU004274 |
+| Protection des pages selon le rôle | [x] | 08/12/2026 | ETU004159 et ETU004274 |
+| Contrôle des droits sur chaque route | [x] | 08/12/2026 | ETU004159 et ETU004274 |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
-
----
+Connecté avec un compte « client » (non administrateur),/clients et /clients/nouveau = erreur 403 « Accès réservé aux administrateurs ».
+Non connecté =redirection vers /connexion. 
+Avec un compte administrateur, la liste des clients s'affiche. Le rôle est relu en base à chaque requête .
+La page /compte utilise l'identifiant stocké en session et
+non celui de l'adresse,  modifier l'adresse ne permet pas d'afficher le
+compte d'un autre utilisateur.
 
 ## Étape 8 : Maquettes et retours visuels
 

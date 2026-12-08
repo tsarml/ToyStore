@@ -2,16 +2,32 @@
 
 {% block title %}{{ jouet.nom }} — ToyStore{% endblock %}
 
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .actions { display: flex; gap: 0.75rem; margin-top: 1rem; }
+    .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; }
+    .btn.danger { background: #c0392b; }
+    .btn:hover { text-decoration: none; opacity: 0.9; }
+</style>
+{% endblock %}
+
 {% block body %}
 <div class="card">
     <h1>{{ jouet.nom }}</h1>
     <p class="muted">
-        {% if categorie %}{{ categorie }} · {% endif %}
+        {% if jouet.categorie %}{{ jouet.categorie }} · {% endif %}
         {% if jouet.reference %}Réf. {{ jouet.reference }} · {% endif %}
         {{ jouet.prix|number_format(2, ',', ' ') }} €
     </p>
     {% if jouet.description %}<p>{{ jouet.description }}</p>{% endif %}
     <p>{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
-    <p><a href="{{ base_url }}jouets">← Retour aux jouets</a></p>
+
+    <div class="actions">
+        <a href="{{ base_url }}jouets">← Retour aux jouets</a>
+        {% if admin %}
+            <a class="btn" href="{{ base_url }}jouets/{{ jouet.id }}/modifier">Modifier</a>
+            <a class="btn danger" href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">Supprimer</a>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}
