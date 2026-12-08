@@ -12,6 +12,9 @@ use flight\database\SimplePdo;
  */
 class ClientService
 {
+
+    public const ROLES = ['client', 'admin'];
+
     /** @var SimplePdo */
     private $db;
 
@@ -130,5 +133,103 @@ class ClientService
             'adresse' => (string) $client['adresse'],
             'role' => (string) $client['role'],
         ];
+    }
+
+
+    public function lister(int $page = 1): array
+    {
+        $parPage = 10;
+        $page = max(1, $page);
+
+        $total = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM clients'
+        );
+
+        $pages = max(1, (int) ceil($total / $parPage));
+
+        $page = min($page, $pages);
+        $decalage = ($page - 1) * $parPage;
+
+        $items = $this->db->fetchAll(
+            'SELECT id, nom, email, telephone, adresse, role
+         FROM clients
+         ORDER BY id DESC
+         LIMIT ? OFFSET ?',
+            [$parPage, $decalage]
+        );
+
+        return [
+            'items' => $items,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+        ];
+    }
+
+    public function validerGestion(array $data, ?int $idExclu = null): array
+    {
+        $errors = [];
+
+        $nom = trim((string) ($data['nom'] ?? ''));
+        if ($nom === '' || mb_strlen($nom) > 100) {
+            $errors['nom'] = 'Le nom est obligatoire (100 caractères maximum).';
+        }
+
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $errors['email'] = 'Adresse e-mail invalide.';
+        } else {
+            $sql = 'SELECT COUNT(*) FROM clients WHERE email = ?';
+            $params = [$email];
+
+            if ($idExclu !== null) {
+                $sql .= ' AND id != ?';
+                $params[] = $idExclu;
+            }
+
+            if ((int) $this->db->fetchField($sql, $params) > 0) {
+                $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+            }
+        }
+
+        $telephone = trim((string) ($data['telephone'] ?? ''));
+
+        if ($telephone !== '' && preg_match('/^[0-9+\s().-]{6,20}$/', $telephone) !== 1) {
+            $errors['telephone'] = 'Numéro de téléphone invalide.';
+        }
+
+        $role = (string) ($data['role'] ?? '');
+
+        if (!in_array($role, self::ROLES, true)) {
+            $errors['role'] = 'Rôle invalide.';
+        }
+
+        $motDePasse = (string) ($data['mot_de_passe'] ?? '');
+
+        if ($idExclu === null && strlen($motDePasse) < 8) {
+            $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        } elseif ($motDePasse !== '' && strlen($motDePasse) < 8) {
+            $errors['mot_de_passe'] = 'Le mot de passe doit contenir au moins 8 caractères.';
+        }
+
+        return $errors;
+    }
+
+    public function creerGestion(array $data): int
+    {
+        $id = $this->db->insert('clients', [
+            'nom' => trim((string) $data['nom']),
+            'email' => strtolower(trim((string) $data['email'])),
+            'telephone' => trim((string) ($data['telephone'] ?? '')),
+            'adresse' => trim((string) ($data['adresse'] ?? '')),
+            'mot_de_passe_hash' => password_hash(
+                (string) $data['mot_de_passe'],
+                PASSWORD_DEFAULT
+            ),
+            'role' => (string) $data['role'],
+        ]);
+
+        return (int) $id;
     }
 }

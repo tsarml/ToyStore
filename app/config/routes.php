@@ -15,6 +15,7 @@ use App\Utils\DatabaseFactory;
 use flight\net\Router;
 use App\Controller\JouetController;
 use App\Controller\ClientController;
+use App\Controller\ClientAdminController;
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
@@ -31,6 +32,20 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/connexion', [ClientController::class, 'connexion']);
         $router->post('/deconnexion', [ClientController::class, 'deconnexion']);
         $router->get('/compte', [ClientController::class, 'compte']);
+
+        // Administration des clients
+        $router->get('/clients', [ClientAdminController::class, 'index']);
+
+        $router->get('/clients/nouveau', [ClientAdminController::class, 'nouveau']);
+        $router->post('/clients', [ClientAdminController::class, 'creer']);
+
+        $router->get('/clients/@id:[0-9]+', [ClientAdminController::class, 'show']);
+
+        $router->get('/clients/@id:[0-9]+/modifier', [ClientAdminController::class, 'modifierForm']);
+        $router->post('/clients/@id:[0-9]+/modifier', [ClientAdminController::class, 'modifier']);
+
+        $router->get('/clients/@id:[0-9]+/supprimer', [ClientAdminController::class, 'supprimerForm']);
+        $router->post('/clients/@id:[0-9]+/supprimer', [ClientAdminController::class, 'supprimer']);
 
         $router->group('/api', function (Router $router) {
             $router->get('/posts', [PostController::class, 'apiIndex']);
