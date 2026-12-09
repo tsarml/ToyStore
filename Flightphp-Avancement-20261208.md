@@ -94,17 +94,28 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 09-12-2026 | ETU004159 |
+| Recherche textuelle avec délai de déclenchement | [x] | 09-12-2026 | ETU004159 |
+| Filtres (statut, date, catégorie) | [x] | 09-12-2026 | ETU004159 |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 09-12-2026 | ETU004159|
+| Message clair quand aucun résultat ne correspond | [x] | 09-12-2026 | ETU004159|
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-…
+Le formulaire GET de la page envoie les filtres dans l'adresse (par exemple `/jouets?categories[]=3&prix_max=20&sort=prix`). `JouetController::index` lit ces paramètres, les convertit en entier ou en nombre, tri et tranches d'âge limités à une liste autorisée puis les passe à `JouetService::lister`. `construireWhere` transforme chaque filtre en condition SQL avec des `?`, donc sans risque d'injection, et la même clause WHERE sert au `COUNT(*)` et au `SELECT ... ORDER BY ... LIMIT 12 OFFSET`. Pour les commandes, le chemin est le même avec `CommandeController::historique` et `CommandeService::lister` (statut, dates, tri).
 
-**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** …
+**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** 178 jouets répartis dans 57 catégories (données du projet, sans ajout). Temps de réponse de la page `/jouets`, mesuré sur 10 essais par adresse en local :
+
+| Test | Temps moyen | Maximum |
+|---|---|---|
+| Sans filtre | 9 ms | 11 ms |
+| Tri par prix décroissant | 8 ms | 10 ms |
+| Recherche « mini » | 7 ms | 7 ms |
+| Catégories 1 et 2 + prix maximum 30 | 9 ms | 11 ms |
+| Âge 3-5 ans + en stock + tri par catégorie | 7 ms | 7 ms |
+| Recherche sans résultat (« zzzzzz ») | 8 ms | 10 ms |
+
+Toutes les pages répondent en moins de 15 ms, avec 12 jouets affichés par page (15 pages au total).
 
 ---
 

@@ -24,7 +24,7 @@ class JouetService
     ];
 
     // Liste blanche : clé autorisée dans l'URL => vraie colonne SQL
-    private const TRIS = [
+    public const TRIS = [
         'nom'       => 'j.nom',
         'prix'      => 'j.prix',
         'stock'     => 'j.stock',

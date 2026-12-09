@@ -6,24 +6,49 @@
 <div class="card">
     <h1>{{ is_admin ? 'Toutes les commandes' : 'Mes commandes' }}</h1>
 
-    {% if commandes is empty %}
-        <p>Aucune commande pour le moment.</p>
+    <form method="get" action="{{ base_url }}commandes">
+        <input type="hidden" name="sort" value="{{ tri }}">
+        <input type="hidden" name="dir" value="{{ ordre }}">
+        <label>Statut
+            <select name="statut">
+                <option value="">Tous</option>
+                {% for st in statuts %}
+                    <option value="{{ st }}" {{ filtres.statut == st ? 'selected' }}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Du <input type="date" name="date_debut" value="{{ filtres.date_debut }}"></label>
+        <label>au <input type="date" name="date_fin" value="{{ filtres.date_fin }}"></label>
+        {% if is_admin %}
+            <label>Recherche <input type="search" name="q" value="{{ filtres.q }}" placeholder="N° ou client"></label>
+        {% endif %}
+        <button type="submit" class="btn">Filtrer</button>
+        <a href="{{ base_url }}commandes">Réinitialiser</a>
+    </form>
 
-        <a href="{{ base_url }}jouets" class="btn">
-            Découvrir nos jouets
-        </a>
+    {% if commandes is empty %}
+        {% if a_filtres %}
+            <p>Aucune commande ne correspond à ces filtres.</p>
+            <a href="{{ base_url }}commandes" class="btn">Réinitialiser les filtres</a>
+        {% else %}
+            <p>Aucune commande pour le moment.</p>
+
+            <a href="{{ base_url }}jouets" class="btn">
+                Découvrir nos jouets
+            </a>
+        {% endif %}
     {% else %}
         <table>
             <thead>
                 <tr>
-                    <th>N°</th>
+                    <th><a href="{{ base_url }}commandes?{{ params|merge({sort: 'id', dir: (tri == 'id' and ordre == 'asc') ? 'desc' : 'asc'})|url_encode }}">N°{{ tri == 'id' ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a></th>
                     {% if is_admin %}
                         <th>Client</th>
                     {% endif %}
-                    <th>Date</th>
+                    <th><a href="{{ base_url }}commandes?{{ params|merge({sort: 'date', dir: (tri == 'date' and ordre == 'asc') ? 'desc' : 'asc'})|url_encode }}">Date{{ tri == 'date' ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a></th>
                     <th>Mode de paiement</th>
-                    <th>Total</th>
-                    <th>Statut</th>
+                    <th><a href="{{ base_url }}commandes?{{ params|merge({sort: 'total', dir: (tri == 'total' and ordre == 'asc') ? 'desc' : 'asc'})|url_encode }}">Total{{ tri == 'total' ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a></th>
+                    <th><a href="{{ base_url }}commandes?{{ params|merge({sort: 'statut', dir: (tri == 'statut' and ordre == 'asc') ? 'desc' : 'asc'})|url_encode }}">Statut{{ tri == 'statut' ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a></th>
                     <th>Action</th>
                 </tr>
             </thead>

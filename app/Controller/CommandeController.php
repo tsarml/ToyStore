@@ -135,13 +135,44 @@ class CommandeController
 
         $client = $this->clients->trouver($clientId);
 
-        $commandes = $client !== null && $client['role'] === 'admin'
-            ? $this->commandes->listerToutes()
-            : $this->commandes->listerPourClient($clientId);
+        $isAdmin = $client !== null && $client['role'] === 'admin';
+        $query = $this->app->request()->query;
+
+        $statut = (string) ($query['statut'] ?? '');
+        if (!in_array($statut, CommandeService::STATUTS, true)) {
+            $statut = '';
+        }
+        // Dates : seulement au format AAAA-MM-JJ, sinon ignorées
+        $date = static function ($v): string {
+            $v = (string) $v;
+            return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1 ? $v : '';
+        };
+        $filtres = [
+            'statut'     => $statut,
+            'date_debut' => $date($query['date_debut'] ?? ''),
+            'date_fin'   => $date($query['date_fin'] ?? ''),
+            'q'          => $isAdmin ? trim((string) ($query['q'] ?? '')) : '',
+        ];
+
+        $tri = (string) ($query['sort'] ?? 'id');
+        if (!isset(CommandeService::TRIS[$tri])) {
+            $tri = 'id';
+        }
+        $ordre = (($query['dir'] ?? 'desc') === 'asc') ? 'asc' : 'desc';
+
+        $commandes = $this->commandes->lister($isAdmin ? null : $clientId, $filtres, $tri, $ordre);
+
+        $filtresActifs = array_filter($filtres, fn($v) => $v !== '');
 
         $this->app->render('commandes/historique', [
             'commandes' => $commandes,
-            'is_admin' => $client !== null && $client['role'] === 'admin',
+            'is_admin' => $isAdmin,
+            'filtres' => $filtres,
+            'a_filtres' => $filtresActifs !== [],
+            'params' => $filtresActifs + ['sort' => $tri, 'dir' => $ordre],
+            'tri' => $tri,
+            'ordre' => $ordre,
+            'statuts' => CommandeService::STATUTS,
         ]);
     }
 

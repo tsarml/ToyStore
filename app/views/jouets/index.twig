@@ -74,9 +74,17 @@
 
 {# Un seul formulaire : le panneau ET la recherche partent ensemble.
    Attention : les boutons qui ne filtrent pas doivent avoir type="button", sinon ils envoient le formulaire. #}
-<form method="get" action="{{ base_url }}jouets">
+<form method="get" action="{{ base_url }}jouets" id="form-recherche">
+    {# Le tri est conservé quand on filtre ou qu'on cherche #}
+    <input type="hidden" name="sort" value="{{ tri }}">
+    <input type="hidden" name="dir" value="{{ ordre }}">
 
     <aside class="panneau" id="panneau">
+
+        <div class="panneau-haut">
+            <span class="panneau-titre">Filtres</span>
+            <button type="button" class="replier" id="replier" aria-label="Replier ou déplier le panneau">‹</button>
+        </div>
 
         <section class="bloc">
             <button type="button" class="bloc-icone" title="Catégories">🧸{% if nbCat %}<span class="badge">{{ nbCat }}</span>{% endif %}</button>
@@ -116,6 +124,17 @@
             </div>
         </section>
 
+        <section class="bloc">
+            <button type="button" class="bloc-icone" title="Disponibilité">📦{% if nbDispo %}<span class="badge">{{ nbDispo }}</span>{% endif %}</button>
+            <h3>Disponibilité{% if nbDispo %}<span class="badge">{{ nbDispo }}</span>{% endif %}</h3>
+            <div class="bloc-corps">
+                <label><input type="checkbox" name="dispo[]" value="stock" {{ 'stock' in filtres.dispo ? 'checked' }}> En stock</label>
+                {% if is_admin %}
+                    <label><input type="checkbox" name="dispo[]" value="rupture" {{ 'rupture' in filtres.dispo ? 'checked' }}> Rupture de stock</label>
+                {% endif %}
+            </div>
+        </section>
+
         <div class="panneau-pied">
             <button type="submit" class="btn">Filtrer</button>
             <a href="{{ base_url }}jouets">Réinitialiser</a>
@@ -137,8 +156,23 @@
             <button type="submit" class="btn">Rechercher </button>
         </p>
 
+        <p class="tri">
+            Trier par :
+            {% for cle, libelle in {'nom': 'Nom', 'prix': 'Prix', 'stock': 'Stock', 'categorie': 'Catégorie'} %}
+                {% set actif = (tri == cle) %}
+                {% set suivant = (actif and ordre == 'asc') ? 'desc' : 'asc' %}
+                <a href="{{ base_url }}jouets?{{ params|merge({sort: cle, dir: suivant, page: 1})|url_encode }}"
+                   aria-current="{{ actif ? 'true' : 'false' }}">{{ libelle }}{{ actif ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a>{{ not loop.last ? ' · ' : '' }}
+            {% endfor %}
+        </p>
+
         {% if jouets is empty %}
-            <p>Aucun jouet pour le moment.</p>
+            {% if a_filtres %}
+                <p>Aucun jouet ne correspond à votre recherche ou à vos filtres.</p>
+                <p><a class="btn" href="{{ base_url }}jouets">Réinitialiser les filtres</a></p>
+            {% else %}
+                <p>Aucun jouet pour le moment.</p>
+            {% endif %}
         {% else %}
             <ul class="posts">
                 {% for jouet in jouets %}
@@ -147,7 +181,7 @@
                         <div class="muted">
                             {{ jouet.prix|number_format(2, ',', ' ') }} €
                             {% if jouet.categorie %} · {{ jouet.categorie }}{% endif %}
-                            · {{ jouet.stock > 0 ? 'En stock (' ~ jouet.stock ~ ')' : 'Rupture de stock' }}
+                            · {% if jouet.stock > 0 %}En stock{{ is_admin ? ' (' ~ jouet.stock ~ ')' : '' }}{% else %}Rupture de stock{% endif %}
                         </div>
                     </li>
                 {% endfor %}
@@ -169,9 +203,12 @@
 <script nonce="{{ csp_nonce }}">
     const panneau = document.getElementById('panneau');
 
-    document.getElementById('replier').addEventListener('click', () => {
-        panneau.classList.toggle('reduit');
-    });
+    const boutonReplier = document.getElementById('replier');
+    if (boutonReplier) {
+        boutonReplier.addEventListener('click', () => {
+            panneau.classList.toggle('reduit');
+        });
+    }
 
     panneau.querySelectorAll('.bloc-icone').forEach(bouton => {
         bouton.addEventListener('click', () => panneau.classList.remove('reduit'));
@@ -183,7 +220,27 @@
 
     const champ = document.getElementById('q');
     const liste = document.getElementById('suggestions');
+    const formulaire = document.getElementById('form-recherche');
+    const valeurInitiale = champ.value;
     let minuteur;
+    let minuteurRecherche;
+
+    // Après un rechargement dû à la recherche, on rend le curseur au champ
+    if (champ.value !== '') {
+        champ.focus();
+        champ.setSelectionRange(champ.value.length, champ.value.length);
+    }
+
+    // Délai de déclenchement : la recherche part 600 ms après la dernière frappe
+    champ.addEventListener('input', () => {
+        clearTimeout(minuteurRecherche);
+        minuteurRecherche = setTimeout(() => {
+            const v = champ.value.trim();
+            if (v !== valeurInitiale.trim() && (v === '' || v.length >= 2)) {
+                formulaire.requestSubmit();
+            }
+        }, 600);
+    });
 
     champ.addEventListener('input', () => {
         clearTimeout(minuteur);

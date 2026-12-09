@@ -110,18 +110,70 @@ class CommandeService
         });
     }
 
-    public function listerPourClient(int $clientId): array
+    // Liste blanche : clé autorisée dans l'URL => vraie colonne SQL
+    public const TRIS = [
+        'id'     => 'c.id',
+        'date'   => 'c.created_at',
+        'total'  => 'c.total',
+        'statut' => 'c.statut',
+    ];
+
+    public const STATUTS = ['draft', 'validated', 'delivered', 'cancelled'];
+
+    /**
+     * Liste filtrée et triée côté SQL. $clientId = null pour l'administrateur (toutes les commandes).
+     *
+     * @param array<string,mixed> $f statut, date_debut, date_fin, q
+     * @return array<int,mixed>
+     */
+    public function lister(?int $clientId, array $f = [], string $tri = 'id', string $ordre = 'desc'): array
     {
+        if (!isset(self::TRIS[$tri])) {
+            $tri = 'id';
+        }
+        $ordre = strtolower($ordre) === 'asc' ? 'ASC' : 'DESC';
+
+        $cond = [];
+        $params = [];
+
+        if ($clientId !== null) {
+            $cond[] = 'p.client_id = ?';
+            $params[] = $clientId;
+        }
+        if (($f['statut'] ?? '') !== '' && in_array($f['statut'], self::STATUTS, true)) {
+            $cond[] = 'c.statut = ?';
+            $params[] = $f['statut'];
+        }
+        if (($f['date_debut'] ?? '') !== '') {
+            $cond[] = 'date(c.created_at) >= ?';
+            $params[] = $f['date_debut'];
+        }
+        if (($f['date_fin'] ?? '') !== '') {
+            $cond[] = 'date(c.created_at) <= ?';
+            $params[] = $f['date_fin'];
+        }
+        if (($f['q'] ?? '') !== '') {
+            $cond[] = '(CAST(c.id AS TEXT) LIKE ? OR cl.nom LIKE ?)';
+            $params[] = '%' . $f['q'] . '%';
+            $params[] = '%' . $f['q'] . '%';
+        }
+
         return $this->db->fetchAll(
             'SELECT c.id, c.total, c.statut, c.created_at,
-                mp.libelle AS mode_paiement
-         FROM commandes c
-         JOIN paniers p ON p.id = c.panier_id
-         JOIN modes_paiement mp ON mp.id = c.mode_paiement_id
-         WHERE p.client_id = ?
-         ORDER BY c.id DESC',
-            [$clientId]
+                    mp.libelle AS mode_paiement, cl.nom AS client
+             FROM commandes c
+             JOIN paniers p ON p.id = c.panier_id
+             JOIN clients cl ON cl.id = p.client_id
+             JOIN modes_paiement mp ON mp.id = c.mode_paiement_id
+             ' . ($cond ? 'WHERE ' . implode(' AND ', $cond) : '') . '
+             ORDER BY ' . self::TRIS[$tri] . ' ' . $ordre . ', c.id DESC',
+            $params
         );
+    }
+
+    public function listerPourClient(int $clientId): array
+    {
+        return $this->lister($clientId);
     }
 
     public function details(int $commandeId, int $clientId): ?array
@@ -235,16 +287,7 @@ class CommandeService
 
     public function listerToutes(): array
     {
-        return $this->db->fetchAll(
-            'SELECT c.id, c.total, c.statut, c.created_at,
-            mp.libelle AS mode_paiement,
-            cl.nom AS client
-         FROM commandes c
-         JOIN paniers p ON p.id = c.panier_id
-         JOIN clients cl ON cl.id = p.client_id
-         JOIN modes_paiement mp ON mp.id = c.mode_paiement_id
-         ORDER BY c.id DESC'
-        );
+        return $this->lister(null);
     }
 
 
