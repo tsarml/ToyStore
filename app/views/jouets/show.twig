@@ -3,37 +3,50 @@
 {% block title %}{{ jouet.nom }} — ToyStore{% endblock %}
 
 {% block head %}
-<style nonce="{{ csp_nonce }}">
-    .actions { display: flex; gap: 0.75rem; margin-top: 1rem; }
-    .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; }
-    .btn.danger { background: #c0392b; }
-    .btn:hover { text-decoration: none; opacity: 0.9; }
-</style>
+
+<style nonce="{{ csp_nonce }}">     .actions { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }     .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; }     .btn.danger { background: #c0392b; }     .btn\:hover { text-decoration: none; opacity: 0.9; }     .cart-form { margin-top: 1.5rem; display: flex; gap: 0.75rem; align-items: center; }     .cart-form input { width: 80px; } </style>
+
 {% endblock %}
 
 {% block body %}
+
 <div class="card">
-    <h1>{{ jouet.nom }}</h1>
+&#x20;   <h1>{{ jouet.nom }}</h1>
 
-    <p class="muted">
-        {% if jouet.categorie %}{{ jouet.categorie }} · {% endif %}
-        {% if jouet.reference %}Réf. {{ jouet.reference }} · {% endif %}
-        {{ jouet.prix|number_format(2, ',', ' ') }} €
-    </p>
 
-    {% if jouet.description %}
-        <p>{{ jouet.description }}</p>
+<p class="muted">
+    {% if jouet.categorie %}{{ jouet.categorie }} · {% endif %}
+    {% if jouet.reference %}Réf. {{ jouet.reference }} · {% endif %}
+    {{ jouet.prix|number_format(0, ',', ' ') }} Ar
+</p>
+
+{% if jouet.description %}
+    <p>{{ jouet.description }}</p>
+{% endif %}
+
+<p>{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
+
+{% if jouet.stock > 0 %}
+    <form class="cart-form" method="POST" action="{{ base_url }}panier/ajouter">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="jouet_id" value="{{ jouet.id }}">
+
+        <label for="quantite">Quantité :</label>
+        <input type="number" id="quantite" name="quantite"
+               value="1" min="1" max="{{ jouet.stock }}" required>
+
+        <button class="btn" type="submit">Ajouter au panier</button>
+    </form>
+{% endif %}
+
+<div class="actions">
+    <a href="{{ base_url }}jouets">← Retour aux jouets</a>
+
+    {% if is_admin %}
+        <a class="btn" href="{{ base_url }}jouets/{{ jouet.id }}/modifier">Modifier</a>
+        <a class="btn danger" href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">Supprimer</a>
     {% endif %}
+</div>
 
-    <p>{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
-
-    <div class="actions">
-        <a href="{{ base_url }}jouets">← Retour aux jouets</a>
-
-        {% if is_admin %}
-            <a class="btn" href="{{ base_url }}jouets/{{ jouet.id }}/modifier">Modifier</a>
-            <a class="btn danger" href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">Supprimer</a>
-        {% endif %}
-    </div>
 </div>
 {% endblock %}

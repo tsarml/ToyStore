@@ -1,0 +1,140 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mon panier — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Mon panier</h1>
+
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    {% if articles is empty %}
+        <p>Votre panier est vide.</p>
+        <a href="{{ base_url }}jouets">Découvrir les jouets</a>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Jouet</th>
+                    <th>Prix unitaire</th>
+                    <th>Quantité</th>
+                    <th>Sous-total</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for article in articles %}
+                    <tr>
+                        <td>{{ article.nom }}</td>
+                        <td>{{ article.prix|number_format(0, ',', ' ') }} Ar</td>
+                        <td>
+                            <form method="POST" action="{{ base_url }}panier/modifier"
+                                  class="quantity-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="jouet_id" value="{{ article.jouet_id }}">
+
+                                <input type="number"
+                                       name="quantite"
+                                       value="{{ article.quantite }}"
+                                       min="1"
+                                       max="{{ article.stock }}"
+                                       data-price="{{ article.prix }}"
+                                       class="quantity-input"
+                                       required>
+                            </form>
+                        </td>
+                        <td>
+                            <span class="subtotal"
+                                  data-quantity="{{ article.quantite }}"
+                                  data-price="{{ article.prix }}">
+                                {{ article.sous_total|number_format(0, ',', ' ') }}
+                            </span> Ar
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ base_url }}panier/retirer">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="jouet_id" value="{{ article.jouet_id }}">
+                                <button type="submit">Retirer</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2>
+            Total :
+            <span id="cart-total" data-total="{{ total }}">
+                {{ total|number_format(0, ',', ' ') }}
+            </span> Ar
+        </h2>
+
+        <div class="actions">
+            <a href="{{ base_url }}jouets">Continuer mes achats</a>
+
+            <a href="{{ base_url }}commandes/paiement" class="btn">
+                Passer la commande
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .quantity-input {
+        width: 75px;
+    }
+</style>
+
+<script nonce="{{ csp_nonce }}">
+document.addEventListener('DOMContentLoaded', function () {
+    const inputs = document.querySelectorAll('.quantity-input');
+    const totalElement = document.getElementById('cart-total');
+    let timer;
+
+    function formatPrice(price) {
+        return Math.round(price).toLocaleString('fr-FR');
+    }
+
+    function updatePrices() {
+        let total = 0;
+
+        inputs.forEach(function (input) {
+            const price = Number(input.dataset.price);
+            const quantity = Math.max(1, Math.min(
+                Number(input.max),
+                Number(input.value) || 1
+            ));
+
+            const subtotal = price * quantity;
+            const subtotalElement = input.closest('tr').querySelector('.subtotal');
+
+            subtotalElement.textContent = formatPrice(subtotal);
+            total += subtotal;
+        });
+
+        totalElement.textContent = formatPrice(total);
+    }
+
+    inputs.forEach(function (input) {
+        input.addEventListener('input', function () {
+            updatePrices();
+
+            clearTimeout(timer);
+
+            if (input.value === '' || Number(input.value) < 1 ||
+                Number(input.value) > Number(input.max)) {
+                return;
+            }
+
+            timer = setTimeout(function () {
+                input.form.submit();
+            }, 700);
+        });
+    });
+});
+</script>
+{% endblock %}

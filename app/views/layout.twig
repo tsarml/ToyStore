@@ -6,7 +6,6 @@
     <title>{% block title %}ToyStore — L'univers du jouet à Madagascar{% endblock %}</title>
     <style nonce="{{ csp_nonce }}">
         :root {
-            /* Palette ToyStore (kraft / crème / espresso) */
             --bg: #FAF6F0;
             --panel: #FDFBF7;
             --text: #3E2723;
@@ -37,11 +36,7 @@
         }
         a { color: var(--accent); text-decoration: none; }
         a:hover { text-decoration: underline; }
-
-        /* Bandeau du haut */
         .ribbon { background: var(--espresso); color: #FAF6F0; font-size: 0.8rem; text-align: center; padding: 0.45rem 1rem; }
-
-        /* En-tête */
         header.site-header {
             position: sticky; top: 0; z-index: 10;
             background: rgba(250, 246, 240, 0.95);
@@ -73,8 +68,6 @@
         .btn-outline:hover { background: #F3EBE0; text-decoration: none; }
         .btn-solid { background: var(--accent); color: #fff; border-color: var(--accent); }
         .btn-solid:hover { background: var(--accent-hover); text-decoration: none; }
-
-        /* Pages internes (jouets, compte, clients...) */
         main.container { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
@@ -90,7 +83,6 @@
         ul.posts li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
         ul.posts li:last-child { border-bottom: none; }
         code { background: var(--kraft); padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
-
         @media (max-width: 900px) {
             nav.main-nav { display: none; }
         }
@@ -113,6 +105,8 @@
             <nav class="main-nav" aria-label="Navigation principale">
                 <a href="{{ base_url }}accueil">Accueil</a>
                 <a href="{{ base_url }}jouets">Catalogue</a>
+                <a href="{{ base_url }}panier">Mon panier</a>
+                <a href="{{ base_url }}commandes">Mes commandes</a>
                 <a href="{{ base_url }}accueil#a-propos">À propos</a>
                 <a href="{{ base_url }}accueil#contact">Contact</a>
             </nav>

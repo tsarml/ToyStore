@@ -1,0 +1,60 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Finaliser ma commande — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Finaliser ma commande</h1>
+
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <h2>Récapitulatif</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Jouet</th>
+                <th>Prix unitaire</th>
+                <th>Quantité</th>
+                <th>Sous-total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for article in articles %}
+                <tr>
+                    <td>{{ article.nom }}</td>
+                    <td>{{ article.prix|number_format(0, ',', ' ') }} Ar</td>
+                    <td>{{ article.quantite }}</td>
+                    <td>{{ article.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>
+        Total : {{ total|number_format(0, ',', ' ') }} Ar
+    </h2>
+
+    <form method="POST" action="{{ base_url }}commandes">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label for="mode_paiement_id">Mode de paiement :</label>
+
+        <select name="mode_paiement_id" id="mode_paiement_id" required>
+            <option value="">-- Choisir un mode de paiement --</option>
+
+            {% for mode in modes %}
+                <option value="{{ mode.id }}">{{ mode.libelle }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Confirmer ma commande</button>
+    </form>
+
+    <p>
+        <a href="{{ base_url }}panier">Retour au panier</a>
+    </p>
+</div>
+{% endblock %}

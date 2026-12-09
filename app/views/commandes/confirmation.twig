@@ -1,0 +1,19 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commande confirmée — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Commande confirmée !</h1>
+
+    <p>Votre commande a été enregistrée avec succès.</p>
+
+    <h2>Commande n°{{ commande_id }}</h2>
+
+    <p>Merci pour votre confiance et votre achat chez ToyStore !</p>
+
+    <a href="{{ base_url }}jouets" class="btn">
+        Continuer mes achats
+    </a>
+</div>
+{% endblock %}

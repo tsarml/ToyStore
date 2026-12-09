@@ -1,0 +1,51 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Mes commandes — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Mes commandes</h1>
+
+    {% if commandes is empty %}
+        <p>Vous n'avez pas encore passé de commande.</p>
+
+        <a href="{{ base_url }}jouets" class="btn">
+            Découvrir nos jouets
+        </a>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>N°</th>
+                    <th>Date</th>
+                    <th>Mode de paiement</th>
+                    <th>Total</th>
+                    <th>Statut</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for commande in commandes %}
+                    <tr>
+                        <td>{{ commande.id }}</td>
+                        <td>{{ commande.created_at }}</td>
+                        <td>{{ commande.mode_paiement }}</td>
+                        <td>{{ commande.total|number_format(0, ',', ' ') }} Ar</td>
+                        <td>{{ commande.statut }}</td>
+                        <td>
+                            <a href="{{ base_url }}commandes/{{ commande.id }}">
+                                Voir détails
+                            </a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <p>
+        <a href="{{ base_url }}jouets">Retour à la boutique</a>
+    </p>
+</div>
+{% endblock %}

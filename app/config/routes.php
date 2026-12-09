@@ -19,6 +19,9 @@ use App\Controller\CategorieController;
 
 use App\Middleware\SecurityHeadersMiddleware;
 
+use App\Controller\PanierController;
+
+use App\Controller\CommandeController;
 
 
 $router->group('', function (Router $router) use ($config) {
@@ -26,7 +29,6 @@ $router->group('', function (Router $router) use ($config) {
 
     // Posts demo requires SimplePdo (PostController). Skip when DB is disabled.
     if (DatabaseFactory::isEnabled($config)) {
-        $router->get('/', [HomeController::class, 'index']);
         $router->get('/accueil', [HomeController::class, 'accueil']);
         $router->get('/posts', [PostController::class, 'index']);
         $router->get('/posts/@id:[0-9]+', [PostController::class, 'show']);
@@ -44,6 +46,19 @@ $router->group('', function (Router $router) use ($config) {
 
         $router->get('/jouets/@id:[0-9]+/supprimer', [JouetController::class, 'supprimerForm']);
         $router->post('/jouets/@id:[0-9]+/supprimer', [JouetController::class, 'supprimer']);
+
+
+        // Gestion du panier
+        $router->get('/panier', [PanierController::class, 'index']);
+        $router->post('/panier/ajouter', [PanierController::class, 'ajouter']);
+        $router->post('/panier/modifier', [PanierController::class, 'modifier']);
+        $router->post('/panier/retirer', [PanierController::class, 'retirer']);
+
+        // Gestion des commandes
+        $router->get('/commandes/paiement', [CommandeController::class, 'paiement']);
+        $router->post('/commandes', [CommandeController::class, 'creer']);
+        $router->get('/commandes', [CommandeController::class, 'historique']);
+        $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'detail']);
 
         // Catalogue des catégories
         $router->get('/categories', [CategorieController::class, 'index']);

@@ -1,0 +1,43 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Commande n°{{ commande.id }} — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Commande n°{{ commande.id }}</h1>
+
+    <p><strong>Date :</strong> {{ commande.created_at }}</p>
+    <p><strong>Mode de paiement :</strong> {{ commande.mode_paiement }}</p>
+    <p><strong>Statut :</strong> {{ commande.statut }}</p>
+
+    <h2>Articles commandés</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Jouet</th>
+                <th>Prix unitaire</th>
+                <th>Quantité</th>
+                <th>Sous-total</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for article in articles %}
+                <tr>
+                    <td>{{ article.nom }}</td>
+                    <td>{{ article.prix_unitaire|number_format(0, ',', ' ') }} Ar</td>
+                    <td>{{ article.quantite }}</td>
+                    <td>{{ article.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>
+        Total : {{ commande.total|number_format(0, ',', ' ') }} Ar
+    </h2>
+
+    <a href="{{ base_url }}commandes">Retour à mes commandes</a>
+</div>
+{% endblock %}
