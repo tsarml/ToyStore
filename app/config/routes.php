@@ -59,6 +59,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/commandes', [CommandeController::class, 'creer']);
         $router->get('/commandes', [CommandeController::class, 'historique']);
         $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'detail']);
+        $router->post('/commandes/@id:[0-9]+/annuler', [CommandeController::class, 'annuler']);
+        $router->post('/commandes/@id:[0-9]+/livrer', [CommandeController::class, 'livrer']);
 
         // Catalogue des catégories
         $router->get('/categories', [CategorieController::class, 'index']);

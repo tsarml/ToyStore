@@ -10,6 +10,26 @@
     <p><strong>Mode de paiement :</strong> {{ commande.mode_paiement }}</p>
     <p><strong>Statut :</strong> {{ commande.statut }}</p>
 
+    {% if is_admin and commande.statut == 'validated' %}
+        <form method="POST" action="{{ base_url }}commandes/{{ commande.id }}/annuler">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit"
+                    onclick="return confirm('Voulez-vous vraiment annuler cette commande ?')">
+                Annuler la commande
+            </button>
+        </form>
+    {% endif %}
+
+        {% if is_admin and commande.statut == 'validated' %}
+        <form method="POST" action="{{ base_url }}commandes/{{ commande.id }}/livrer">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit"
+                    onclick="return confirm('Confirmer la livraison de cette commande ?')">
+                Marquer comme livrée
+            </button>
+        </form>
+    {% endif %}
+
     <h2>Articles commandés</h2>
 
     <table>

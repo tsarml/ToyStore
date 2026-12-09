@@ -1,13 +1,13 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Mes commandes — ToyStore{% endblock %}
+{% block title %}Commandes — ToyStore{% endblock %}
 
 {% block body %}
 <div class="card">
-    <h1>Mes commandes</h1>
+    <h1>{{ is_admin ? 'Toutes les commandes' : 'Mes commandes' }}</h1>
 
     {% if commandes is empty %}
-        <p>Vous n'avez pas encore passé de commande.</p>
+        <p>Aucune commande pour le moment.</p>
 
         <a href="{{ base_url }}jouets" class="btn">
             Découvrir nos jouets
@@ -17,6 +17,9 @@
             <thead>
                 <tr>
                     <th>N°</th>
+                    {% if is_admin %}
+                        <th>Client</th>
+                    {% endif %}
                     <th>Date</th>
                     <th>Mode de paiement</th>
                     <th>Total</th>
@@ -29,6 +32,9 @@
                 {% for commande in commandes %}
                     <tr>
                         <td>{{ commande.id }}</td>
+                        {% if is_admin %}
+                            <td>{{ commande.client }}</td>
+                        {% endif %}
                         <td>{{ commande.created_at }}</td>
                         <td>{{ commande.mode_paiement }}</td>
                         <td>{{ commande.total|number_format(0, ',', ' ') }} Ar</td>
