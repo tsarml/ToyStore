@@ -12,7 +12,24 @@ use flight\database\SimplePdo;
  */
 class JouetService
 {
-    public const PAR_PAGE = 6;
+    public const PAR_PAGE = 12;
+
+    // Tranches d'âge du filtre : clé dans l'URL => [âge minimum, âge maximum]
+    public const TRANCHES_AGE = [
+        '0-2'  => [0, 2],
+        '3-5'  => [3, 5],
+        '6-8'  => [6, 8],
+        '9-12' => [9, 12],
+        '13+'  => [13, 200],
+    ];
+
+    // Liste blanche : clé autorisée dans l'URL => vraie colonne SQL
+    private const TRIS = [
+        'nom'       => 'j.nom',
+        'prix'      => 'j.prix',
+        'stock'     => 'j.stock',
+        'categorie' => 'c.nom',
+    ];
 
     /** @var SimplePdo */
     private $db;
@@ -23,12 +40,76 @@ class JouetService
     }
 
     /**
+     * Construit le WHERE à partir des filtres (tout en paramètres ?).
+     *
+     * @param array<string,mixed> $f
+     * @return array{0: string, 1: array<int,mixed>}
+     */
+    private function construireWhere(array $f): array
+    {
+        $cond = [];
+        $params = [];
+
+        if (($f['q'] ?? '') !== '') {
+            $cond[] = '(j.nom LIKE ? OR j.reference LIKE ?)'; // parenthèses : sinon le OR casse les AND
+            $params[] = '%' . $f['q'] . '%';
+            $params[] = '%' . $f['q'] . '%';
+        }
+        if (!empty($f['categories'])) {
+            $cond[] = 'j.categorie_id IN (' . implode(',', array_fill(0, count($f['categories']), '?')) . ')';
+            array_push($params, ...$f['categories']);
+        }
+        // Âge : un jouet correspond si son âge minimum tombe dans l'une des tranches cochées
+        if (!empty($f['ages'])) {
+            $ou = [];
+            foreach ($f['ages'] as $cle) {
+                if (isset(self::TRANCHES_AGE[$cle])) {
+                    [$min, $max] = self::TRANCHES_AGE[$cle];
+                    $ou[] = '(j.age_min BETWEEN ? AND ?)';
+                    array_push($params, $min, $max);
+                }
+            }
+            if ($ou) {
+                $cond[] = '(' . implode(' OR ', $ou) . ')';
+            }
+        }
+        if (($f['prix_min'] ?? null) !== null) {
+            $cond[] = 'j.prix >= ?';
+            $params[] = $f['prix_min'];
+        }
+        if (($f['prix_max'] ?? null) !== null) {
+            $cond[] = 'j.prix <= ?';
+            $params[] = $f['prix_max'];
+        }
+        // Une seule case cochée => on filtre. Les deux (ou aucune) => pas de filtre.
+        $dispo = $f['dispo'] ?? [];
+        if (in_array('stock', $dispo, true) xor in_array('rupture', $dispo, true)) {
+            $cond[] = in_array('stock', $dispo, true) ? 'j.stock > 0' : 'j.stock = 0';
+        }
+
+        return [$cond ? 'WHERE ' . implode(' AND ', $cond) : '', $params];
+    }
+
+    /**
+     * @param array<string,mixed> $filtres q, categories, ages, prix_min, prix_max, dispo
      * @return array{items: array<int,mixed>, page: int, pages: int, total: int}
      */
-    public function lister(int $page, int $parPage = self::PAR_PAGE): array
-    {
+    public function lister(
+        int $page,
+        int $parPage = self::PAR_PAGE,
+        string $tri = 'nom',
+        string $ordre = 'asc',
+        array $filtres = []
+    ): array {
+        if (!isset(self::TRIS[$tri])) {
+            $tri = 'nom';
+        }
+        $ordre = strtolower($ordre) === 'desc' ? 'DESC' : 'ASC';
+
+        [$where, $params] = $this->construireWhere($filtres);
+
         $parPage = max(1, $parPage);
-        $total = (int) $this->db->fetchField('SELECT COUNT(*) FROM jouets');
+        $total = (int) $this->db->fetchField('SELECT COUNT(*) FROM jouets j ' . $where, $params);
         $pages = max(1, (int) ceil($total / $parPage));
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * $parPage;
@@ -38,11 +119,33 @@ class JouetService
             'SELECT j.id, j.nom, j.prix, j.stock, c.nom AS categorie
              FROM jouets j
              LEFT JOIN categories c ON c.id = j.categorie_id
-             ORDER BY j.nom, j.id
-             LIMIT ' . (int) $parPage . ' OFFSET ' . (int) $offset
+             ' . $where . '
+             ORDER BY ' . self::TRIS[$tri] . ' ' . $ordre . ', j.id
+             LIMIT ' . (int) $parPage . ' OFFSET ' . (int) $offset,
+            $params
         );
 
         return ['items' => $items, 'page' => $page, 'pages' => $pages, 'total' => $total];
+    }
+
+    /**
+     * Noms de jouets qui contiennent $q (liste déroulante de la recherche).
+     *
+     * @return array<int,string>
+     */
+    public function suggestions(string $q, int $limite = 6): array
+    {
+        $q = trim($q);
+        if (mb_strlen($q) < 2) {
+            return [];
+        }
+
+        $lignes = $this->db->fetchAll(
+            'SELECT DISTINCT nom FROM jouets WHERE nom LIKE ? ORDER BY nom LIMIT ' . max(1, $limite),
+            ['%' . $q . '%']
+        );
+
+        return array_column($lignes, 'nom');
     }
 
     /**

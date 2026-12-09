@@ -38,16 +38,40 @@ class JouetController
 
     public function index(): void
     {
-        $page = (int) ($this->app->request()->query['page'] ?? 1);
-        $liste = $this->jouets->lister($page);
+        $query = $this->app->request()->query;
+
+        $page = (int) ($query['page'] ?? 1);
+
+        $filtres = [
+            'q'          => trim((string) ($query['q'] ?? '')),
+            'categories' => array_map('intval', array_filter((array) ($query['categories'] ?? []), 'is_numeric')),
+            'ages'       => array_values(array_intersect((array) ($query['ages'] ?? []), array_keys(JouetService::TRANCHES_AGE))),
+            'prix_min'   => is_numeric($query['prix_min'] ?? null) ? (float) $query['prix_min'] : null,
+            'prix_max'   => is_numeric($query['prix_max'] ?? null) ? (float) $query['prix_max'] : null,
+            'dispo'      => array_values(array_intersect((array) ($query['dispo'] ?? []), ['stock', 'rupture'])),
+        ];
+
+        $liste = $this->jouets->lister($page, JouetService::PAR_PAGE, 'nom', 'asc', $filtres);
+
+        // Filtres actifs seulement : sert à garder les filtres dans les liens de pagination
+        $params = array_filter($filtres, fn($v) => $v !== null && $v !== '' && $v !== []);
 
         $this->render('jouets/index', [
-            'jouets' => $liste['items'],
-            'page' => $liste['page'],
-            'pages' => $liste['pages'],
-            'total' => $liste['total'],
-            'is_admin' => $this->estAdmin(),
+            'jouets'     => $liste['items'],
+            'page'       => $liste['page'],
+            'pages'      => $liste['pages'],
+            'total'      => $liste['total'],
+            'filtres'    => $filtres,
+            'params'     => $params,
+            'categories' => $this->jouets->categories(),
+            'is_admin'   => $this->estAdmin(),
         ]);
+    }
+
+    public function suggestions(): void
+    {
+        $q = (string) ($this->app->request()->query['q'] ?? '');
+        $this->app->json($this->jouets->suggestions($q));
     }
 
     public function show($id): void
