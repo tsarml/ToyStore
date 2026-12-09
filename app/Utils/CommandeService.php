@@ -154,4 +154,127 @@ class CommandeService
             'articles' => $articles,
         ];
     }
+
+
+    public function annuler(int $commandeId): void
+    {
+        $this->db->transaction(function ($db) use ($commandeId) {
+            $commande = $db->fetchRow(
+                'SELECT statut FROM commandes WHERE id = ?',
+                [$commandeId]
+            );
+
+            if ($commande === null) {
+                throw new RuntimeException('Commande introuvable.');
+            }
+
+            if ($commande['statut'] !== 'validated') {
+                throw new RuntimeException(
+                    'Seules les commandes validées peuvent être annulées.'
+                );
+            }
+
+            $articles = $db->fetchAll(
+                'SELECT jouet_id, quantite FROM detail_commande WHERE commande_id = ?',
+                [$commandeId]
+            );
+
+            foreach ($articles as $article) {
+                $jouet = $db->fetchRow(
+                    'SELECT stock FROM jouets WHERE id = ?',
+                    [(int) $article['jouet_id']]
+                );
+
+                if ($jouet !== null) {
+                    $db->update(
+                        'jouets',
+                        [
+                            'stock' => (int) $jouet['stock'] + (int) $article['quantite'],
+                        ],
+                        'id = ?',
+                        [(int) $article['jouet_id']]
+                    );
+                }
+            }
+
+            $db->update(
+                'commandes',
+                ['statut' => 'cancelled'],
+                'id = ?',
+                [$commandeId]
+            );
+        });
+    }
+
+
+    public function marquerLivree(int $commandeId): void
+    {
+        $commande = $this->db->fetchRow(
+            'SELECT statut FROM commandes WHERE id = ?',
+            [$commandeId]
+        );
+
+        if ($commande === null) {
+            throw new RuntimeException('Commande introuvable.');
+        }
+
+        if ($commande['statut'] !== 'validated') {
+            throw new RuntimeException(
+                'Seules les commandes validées peuvent être marquées comme livrées.'
+            );
+        }
+
+        $this->db->update(
+            'commandes',
+            ['statut' => 'delivered'],
+            'id = ?',
+            [$commandeId]
+        );
+    }
+
+
+    public function listerToutes(): array
+    {
+        return $this->db->fetchAll(
+            'SELECT c.id, c.total, c.statut, c.created_at,
+            mp.libelle AS mode_paiement,
+            cl.nom AS client
+         FROM commandes c
+         JOIN paniers p ON p.id = c.panier_id
+         JOIN clients cl ON cl.id = p.client_id
+         JOIN modes_paiement mp ON mp.id = c.mode_paiement_id
+         ORDER BY c.id DESC'
+        );
+    }
+
+
+    public function detailsAdmin(int $commandeId): ?array
+    {
+        $commande = $this->db->fetchRow(
+            'SELECT c.id, c.total, c.statut, c.created_at,
+            mp.libelle AS mode_paiement
+         FROM commandes c
+         JOIN modes_paiement mp ON mp.id = c.mode_paiement_id
+         WHERE c.id = ?',
+            [$commandeId]
+        );
+
+        if ($commande === null) {
+            return null;
+        }
+
+        $articles = $this->db->fetchAll(
+            'SELECT j.nom, dc.quantite, dc.prix_unitaire,
+            (dc.quantite * dc.prix_unitaire) AS sous_total
+         FROM detail_commande dc
+         JOIN jouets j ON j.id = dc.jouet_id
+         WHERE dc.commande_id = ?',
+            [$commandeId]
+        );
+
+        return [
+            'commande' => $commande,
+            'articles' => $articles,
+        ];
+    }
 }

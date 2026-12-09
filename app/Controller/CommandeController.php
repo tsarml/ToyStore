@@ -13,6 +13,8 @@ use flight\Session;
 use InvalidArgumentException;
 use RuntimeException;
 
+use App\Utils\ClientService;
+
 class CommandeController
 {
     private $app;
@@ -21,6 +23,7 @@ class CommandeController
     private $commandes;
     private $panier;
     private $csrf;
+    private $clients;
 
     public function __construct(
         Engine $app,
@@ -28,7 +31,8 @@ class CommandeController
         Session $session,
         CommandeService $commandes,
         PanierService $panier,
-        Csrf $csrf
+        Csrf $csrf,
+        ClientService $clients
     ) {
         $this->app = $app;
         $this->config = $config;
@@ -36,6 +40,7 @@ class CommandeController
         $this->commandes = $commandes;
         $this->panier = $panier;
         $this->csrf = $csrf;
+        $this->clients = $clients;
     }
 
     public function paiement(): void
@@ -128,10 +133,18 @@ class CommandeController
             return;
         }
 
+        $client = $this->clients->trouver($clientId);
+
+        $commandes = $client !== null && $client['role'] === 'admin'
+            ? $this->commandes->listerToutes()
+            : $this->commandes->listerPourClient($clientId);
+
         $this->app->render('commandes/historique', [
-            'commandes' => $this->commandes->listerPourClient($clientId),
+            'commandes' => $commandes,
+            'is_admin' => $client !== null && $client['role'] === 'admin',
         ]);
     }
+
 
     public function detail($id): void
     {
@@ -141,13 +154,87 @@ class CommandeController
             return;
         }
 
-        $donnees = $this->commandes->details((int) $id, $clientId);
+        $client = $this->clients->trouver($clientId);
+
+        $isAdmin = $client !== null && $client['role'] === 'admin';
+
+        $donnees = $isAdmin
+            ? $this->commandes->detailsAdmin((int) $id)
+            : $this->commandes->details((int) $id, $clientId);
 
         if ($donnees === null) {
             $this->app->halt(404, 'Commande introuvable.');
             return;
         }
 
-        $this->app->render('commandes/detail', $donnees);
+        $this->app->render('commandes/detail', array_merge($donnees, [
+            'is_admin' => $isAdmin,
+            'csrf_token' => $this->csrf->token(),
+        ]));
+    }
+
+
+    private function exigerAdmin(): bool
+    {
+        $id = $this->session->get('client_id');
+
+        if ($id === null) {
+            $this->redirect('connexion');
+            return false;
+        }
+
+        $client = $this->clients->trouver((int) $id);
+
+        if ($client === null || $client['role'] !== 'admin') {
+            $this->app->halt(403, 'Accès réservé aux administrateurs.');
+            return false;
+        }
+
+        return true;
+    }
+
+    public function annuler($id): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $token = (string) ($data['csrf_token'] ?? '');
+
+        if (!$this->csrf->verifier($token)) {
+            $this->app->halt(403, 'Formulaire expiré ou invalide.');
+            return;
+        }
+
+        try {
+            $this->commandes->annuler((int) $id);
+            $this->app->redirect($this->config->baseUrl() . 'commandes');
+        } catch (RuntimeException $e) {
+            $this->app->halt(400, $e->getMessage());
+        }
+    }
+
+
+    public function livrer($id): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $token = (string) ($data['csrf_token'] ?? '');
+
+        if (!$this->csrf->verifier($token)) {
+            $this->app->halt(403, 'Formulaire expiré ou invalide.');
+            return;
+        }
+
+        try {
+            $this->commandes->marquerLivree((int) $id);
+            $this->app->redirect($this->config->baseUrl() . 'commandes');
+        } catch (RuntimeException $e) {
+            $this->app->halt(400, $e->getMessage());
+        }
     }
 }
