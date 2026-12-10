@@ -62,6 +62,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'detail']);
         $router->post('/commandes/@id:[0-9]+/annuler', [CommandeController::class, 'annuler']);
         $router->post('/commandes/@id:[0-9]+/livrer', [CommandeController::class, 'livrer']);
+        $router->post('/commandes/@id:[0-9]+/payer', [CommandeController::class, 'payer']);
+        $router->post('/commandes/@id:[0-9]+/lignes/@ligne:[0-9]+', [CommandeController::class, 'modifierLigne']);
 
         // Tableau de bord (administrateur)
         $router->get('/tableau-de-bord', [DashboardController::class, 'index']);

@@ -179,7 +179,7 @@
                     <li>
                         <a href="{{ base_url }}jouets/{{ jouet.id }}"><strong>{{ jouet.nom }}</strong></a>
                         <div class="muted">
-                            {{ jouet.prix|number_format(2, ',', ' ') }} €
+                            {{ jouet.prix|number_format(2, ',', ' ') }} Ar
                             {% if jouet.categorie %} · {{ jouet.categorie }}{% endif %}
                             · {% if jouet.stock > 0 %}En stock{{ is_admin ? ' (' ~ jouet.stock ~ ')' : '' }}{% else %}Rupture de stock{% endif %}
                         </div>

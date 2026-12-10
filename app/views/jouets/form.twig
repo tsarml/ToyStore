@@ -34,7 +34,7 @@
         </select>
         {% if errors.categorie_id is defined %}<div class="error">{{ errors.categorie_id }}</div>{% endif %}
 
-        <label for="prix">Prix (€)</label>
+        <label for="prix">Prix (Ar)</label>
         <input id="prix" name="prix" value="{{ jouet.prix|default('') }}" required>
         {% if errors.prix is defined %}<div class="error">{{ errors.prix }}</div>{% endif %}
 

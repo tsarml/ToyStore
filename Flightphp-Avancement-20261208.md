@@ -71,22 +71,23 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 08-12-2026 | … |
+| Création d'une commande avec plusieurs lignes | [x] | 08-12-2026 | … |
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 08-12-2026 | … |
 | Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 10-12-2026 | … |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 10-12-2026 | … |
+| Un utilisateur ne modifie que ses propres commandes | [x] | 10-12-2026 | … |
+| Annulation d'une commande par le gestionnaire | [x] | 08-12-2026 | … |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
-…
+Le total est la somme, pour chaque ligne, du prix unitaire multiplié par la quantité. Il est calculé quand la commande est créée à partir du panier, puis enregistré dans `commandes.total`.
+Le prix de chaque jouet est copié dans `detail_commande.prix_unitaire` à ce moment-là. Si le prix d'un jouet change plus tard, les anciennes commandes gardent le prix payé par le client.
+Sans cette copie, le total et le chiffre d'affaires du tableau de bord changeraient après coup, et les commandes passées seraient fausses.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
-…
 
 ---
 
@@ -208,8 +209,8 @@ ORDER BY jour;
 
 - [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
-- [ ] Affichage correct sur téléphone
+- [x] Contraste du texte vérifié avec un outil (valeur mesurée : …)
+- [x] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Remarques de la personne qui a testé et corrections apportées :**

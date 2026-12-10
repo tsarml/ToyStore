@@ -188,7 +188,7 @@ class DashboardController
     private function donut(array $parStatut): ?array
     {
         $libelles = [
-            'draft' => 'Brouillon',
+            'draft' => 'En cours de paiement',
             'validated' => 'Validée',
             'delivered' => 'Livrée',
             'cancelled' => 'Annulée',

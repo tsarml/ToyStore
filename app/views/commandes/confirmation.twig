@@ -1,16 +1,26 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Commande confirmée — ToyStore{% endblock %}
+{% block title %}Commande enregistrée — ToyStore{% endblock %}
 
 {% block body %}
 <div class="card">
-    <h1>Commande confirmée !</h1>
-
-    <p>Votre commande a été enregistrée avec succès.</p>
+    <h1>Commande enregistrée !</h1>
 
     <h2>Commande n°{{ commande_id }}</h2>
 
-    <p>Merci pour votre confiance et votre achat chez ToyStore !</p>
+    <p>Votre paiement de <strong>{{ paye|number_format(0, ',', ' ') }} Ar</strong> a bien été reçu.</p>
+
+    {% if reste > 0 %}
+        <p>
+            Votre commande est <strong>en cours de paiement</strong>.
+            Il vous reste <strong>{{ reste|number_format(0, ',', ' ') }} Ar</strong> à payer.
+            Elle sera validée dès que le total sera réglé.
+        </p>
+        <p><a href="{{ base_url }}commandes/{{ commande_id }}" class="btn">Payer le reste</a></p>
+    {% else %}
+        <p>Votre commande est entièrement payée et validée. Merci pour votre confiance !</p>
+        <p><a href="{{ base_url }}commandes/{{ commande_id }}">Voir ma commande</a></p>
+    {% endif %}
 
     <a href="{{ base_url }}jouets" class="btn">
         Continuer mes achats

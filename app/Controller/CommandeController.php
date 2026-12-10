@@ -62,6 +62,7 @@ class CommandeController
             'articles' => $articles,
             'total' => $this->panier->total($clientId),
             'modes' => $this->commandes->modesPaiement(),
+            'montant' => $this->panier->total($clientId),
             'error' => null,
             'csrf_token' => $this->csrf->token(),
         ]);
@@ -88,11 +89,16 @@ class CommandeController
         try {
             $commandeId = $this->commandes->creer(
                 $clientId,
-                $modePaiementId
+                $modePaiementId,
+                $this->lireMontant($data['montant'] ?? null)
             );
+
+            $recu = $this->commandes->details($commandeId, $clientId);
 
             $this->app->render('commandes/confirmation', [
                 'commande_id' => $commandeId,
+                'paye' => $recu['paye'],
+                'reste' => $recu['reste'],
             ]);
         } catch (InvalidArgumentException | RuntimeException $e) {
             $articles = $this->panier->contenu($clientId);
@@ -101,6 +107,7 @@ class CommandeController
                 'articles' => $articles,
                 'total' => $this->panier->total($clientId),
                 'modes' => $this->commandes->modesPaiement(),
+                'montant' => (string) ($data['montant'] ?? ''),
                 'error' => $e->getMessage(),
                 'csrf_token' => $this->csrf->token(),
             ]);
@@ -164,7 +171,20 @@ class CommandeController
 
         $filtresActifs = array_filter($filtres, fn($v) => $v !== '');
 
+        // Résumé de la liste affichée : même règle de CA que le tableau de bord
+        $ca = 0.0;
+        $nbCa = 0;
+        foreach ($commandes as $c) {
+            if (in_array($c['statut'], CommandeService::STATUTS_CA, true)) {
+                $ca += (float) $c['total'];
+                $nbCa++;
+            }
+        }
+
         $this->app->render('commandes/historique', [
+            'nb_commandes' => count($commandes),
+            'ca_total' => $ca,
+            'nb_ca' => $nbCa,
             'commandes' => $commandes,
             'is_admin' => $isAdmin,
             'filtres' => $filtres,
@@ -185,13 +205,18 @@ class CommandeController
             return;
         }
 
+        $this->afficherDetail((int) $id, $clientId, null);
+    }
+
+    private function afficherDetail(int $id, int $clientId, ?string $erreur): void
+    {
         $client = $this->clients->trouver($clientId);
 
         $isAdmin = $client !== null && $client['role'] === 'admin';
 
         $donnees = $isAdmin
-            ? $this->commandes->detailsAdmin((int) $id)
-            : $this->commandes->details((int) $id, $clientId);
+            ? $this->commandes->detailsAdmin($id)
+            : $this->commandes->details($id, $clientId);
 
         if ($donnees === null) {
             $this->app->halt(404, 'Commande introuvable.');
@@ -201,9 +226,90 @@ class CommandeController
         $this->app->render('commandes/detail', array_merge($donnees, [
             'is_admin' => $isAdmin,
             'csrf_token' => $this->csrf->token(),
+            'modes' => $this->commandes->modesPaiement(),
+            'error' => $erreur,
         ]));
     }
 
+    public function payer($id): void
+    {
+        $clientId = $this->exigerConnexion();
+
+        if ($clientId === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $token = (string) ($data['csrf_token'] ?? '');
+
+        if (!$this->csrf->verifier($token)) {
+            $this->app->halt(403, 'Formulaire expiré ou invalide.');
+            return;
+        }
+
+        try {
+            $this->commandes->payer(
+                (int) $id,
+                $clientId,
+                (int) ($data['mode_paiement_id'] ?? 0),
+                $this->lireMontant($data['montant'] ?? null) ?? 0.0
+            );
+
+            $this->redirect('commandes/' . (int) $id);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            $this->afficherDetail((int) $id, $clientId, $e->getMessage());
+        }
+    }
+
+    public function modifierLigne($id, $ligne): void
+    {
+        $clientId = $this->exigerConnexion();
+
+        if ($clientId === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $token = (string) ($data['csrf_token'] ?? '');
+
+        if (!$this->csrf->verifier($token)) {
+            $this->app->halt(403, 'Formulaire expiré ou invalide.');
+            return;
+        }
+
+        try {
+            $this->commandes->modifierLigne(
+                (int) $id,
+                $clientId,
+                (int) $ligne,
+                (int) ($data['quantite'] ?? -1)
+            );
+
+            $this->redirect('commandes/' . (int) $id);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            $this->afficherDetail((int) $id, $clientId, $e->getMessage());
+        }
+    }
+
+    /**
+     * Lit un montant saisi ("25 000", "25000,50"). Retourne null si le champ est vide.
+     */
+    private function lireMontant($valeur): ?float
+    {
+        $v = preg_replace('/[\s\x{00A0}]/u', '', (string) $valeur);
+
+        if ($v === null || $v === '') {
+            return null;
+        }
+
+        $v = str_replace(',', '.', $v);
+
+        if (!is_numeric($v)) {
+            throw new InvalidArgumentException('Montant invalide.');
+        }
+
+        return (float) $v;
+    }
 
     private function exigerAdmin(): bool
     {
