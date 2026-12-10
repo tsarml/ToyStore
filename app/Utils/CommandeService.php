@@ -120,6 +120,9 @@ class CommandeService
 
     public const STATUTS = ['draft', 'validated', 'delivered', 'cancelled'];
 
+    // Commandes comptées dans le chiffre d'affaires (même règle pour le tableau de bord et les listes)
+    public const STATUTS_CA = ['validated', 'delivered'];
+
     /**
      * Liste filtrée et triée côté SQL. $clientId = null pour l'administrateur (toutes les commandes).
      *
@@ -169,6 +172,83 @@ class CommandeService
              ORDER BY ' . self::TRIS[$tri] . ' ' . $ordre . ', c.id DESC',
             $params
         );
+    }
+
+    /**
+     * Chiffres du tableau de bord sur une période (dates AAAA-MM-JJ incluses).
+     *
+     * @return array{aujourdhui: int, en_attente: int, nb_commandes: int, ca: float, par_jour: array<string,array{nb:int,ca:float}>}
+     */
+    public function statistiques(string $debut, string $fin): array
+    {
+        $enCa = "'" . implode("','", self::STATUTS_CA) . "'";
+
+        // Requête principale : une ligne par jour, uniquement les commandes qui comptent dans le CA
+        $lignes = $this->db->fetchAll(
+            "SELECT date(created_at) AS jour, COUNT(*) AS nb, SUM(total) AS ca
+             FROM commandes
+             WHERE statut IN ($enCa) AND date(created_at) BETWEEN ? AND ?
+             GROUP BY date(created_at)
+             ORDER BY jour",
+            [$debut, $fin]
+        );
+
+        $parJour = [];
+        $ca = 0.0;
+        foreach ($lignes as $l) {
+            $parJour[(string) $l['jour']] = ['nb' => (int) $l['nb'], 'ca' => (float) $l['ca']];
+            $ca += (float) $l['ca'];
+        }
+
+        $jointures = "FROM detail_commande dc
+             JOIN commandes c ON c.id = dc.commande_id
+             JOIN jouets j ON j.id = dc.jouet_id
+             JOIN categories cat ON cat.id = j.categorie_id
+             WHERE c.statut IN ($enCa) AND date(c.created_at) BETWEEN ? AND ?";
+
+        $parStatut = [];
+        foreach (
+            $this->db->fetchAll(
+                'SELECT statut, COUNT(*) AS nb FROM commandes WHERE date(created_at) BETWEEN ? AND ? GROUP BY statut',
+                [$debut, $fin]
+            ) as $l
+        ) {
+            $parStatut[(string) $l['statut']] = (int) $l['nb'];
+        }
+
+        return [
+            // Répartition de toutes les commandes de la période par statut
+            'par_statut' => $parStatut,
+            // Les 5 jouets les plus vendus (en quantité) sur la période
+            'top_jouets' => $this->db->fetchAll(
+                "SELECT j.nom AS nom, SUM(dc.quantite) AS quantite, SUM(dc.quantite * dc.prix_unitaire) AS ca
+                 $jointures
+                 GROUP BY j.id, j.nom
+                 ORDER BY quantite DESC, ca DESC
+                 LIMIT 5",
+                [$debut, $fin]
+            ),
+            // Chiffre d'affaires par catégorie de jouets
+            'par_categorie' => $this->db->fetchAll(
+                "SELECT cat.nom AS nom, SUM(dc.quantite * dc.prix_unitaire) AS ca
+                 $jointures
+                 GROUP BY cat.id, cat.nom
+                 ORDER BY ca DESC",
+                [$debut, $fin]
+            ),
+            // Toutes les commandes créées aujourd'hui (même chose que la liste filtrée sur aujourd'hui)
+            'aujourdhui' => (int) $this->db->fetchField(
+                'SELECT COUNT(*) FROM commandes WHERE date(created_at) = ?',
+                [date('Y-m-d')]
+            ),
+            'en_attente' => (int) $this->db->fetchField(
+                "SELECT COUNT(*) FROM commandes WHERE statut = 'validated' AND date(created_at) BETWEEN ? AND ?",
+                [$debut, $fin]
+            ),
+            'nb_commandes' => array_sum(array_column($parJour, 'nb')),
+            'ca' => $ca,
+            'par_jour' => $parJour,
+        ];
     }
 
     public function listerPourClient(int $clientId): array

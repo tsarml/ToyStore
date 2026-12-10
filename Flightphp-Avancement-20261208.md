@@ -151,16 +151,27 @@ Toutes les pages répondent en moins de 15 ms, avec 12 jouets affichés par page
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
+| Commandes du jour | [x] | 09-12-2026 | … |
+| Chiffre d'affaires | [x] | 09-12-2026 | … |
+| Commandes en attente | [x] | 09-12-2026 | … |
+| Choix de la période | [x] | 09-12-2026 | … |
+| Graphique d'évolution adapté à la donnée | [x] | 09-12-2026 | … |
 | Totaux identiques à ceux des listes | [ ] | … | … |
 
-**Type de graphique choisi et justification :** …
+**Type de graphique choisi et justification :** 
+Choix d'une courbe avec la zone colorée en dessous pour le chiffre d'affaires par jour. On voit directement si les ventes montent ou descendent d'un jour à l'autre. Les barres servent à mieux comparer certaines choses entre elles. Les jours où il n'y a eu aucune vente, on met 0, sinon la courbe sauterait des dates. 
+Ajout de 3 autres graphes : un anneau pour voir combien il y a de commandes par statut (validée, livrée, annulée...), et deux graphes en barres pour les jouets les plus vendus et le chiffre d'affaires par catégorie.
 
 **Requête SQL principale du tableau de bord (à coller) :**
+
+```sql
+SELECT date(created_at) AS jour, COUNT(*) AS nb, SUM(total) AS ca
+FROM commandes
+WHERE statut IN ('validated','delivered')
+  AND date(created_at) BETWEEN :debut AND :fin
+GROUP BY date(created_at)
+ORDER BY jour;
+```
 
 ```sql
 …

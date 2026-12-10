@@ -1,82 +1,284 @@
-{% extends 'layout.twig' %}
+<?php
 
-{% block title %}Commandes — ToyStore{% endblock %}
+declare(strict_types=1);
 
-{% block body %}
-<div class="card">
-    <h1>{{ is_admin ? 'Toutes les commandes' : 'Mes commandes' }}</h1>
+namespace App\Controller;
 
-    <form method="get" action="{{ base_url }}commandes">
-        <input type="hidden" name="sort" value="{{ tri }}">
-        <input type="hidden" name="dir" value="{{ ordre }}">
-        <label>Statut
-            <select name="statut">
-                <option value="">Tous</option>
-                {% for st in statuts %}
-                    <option value="{{ st }}" {{ filtres.statut == st ? 'selected' }}>{{ st }}</option>
-                {% endfor %}
-            </select>
-        </label>
-        <label>Du <input type="date" name="date_debut" value="{{ filtres.date_debut }}"></label>
-        <label>au <input type="date" name="date_fin" value="{{ filtres.date_fin }}"></label>
-        {% if is_admin %}
-            <label>Recherche <input type="search" name="q" value="{{ filtres.q }}" placeholder="N° ou client"></label>
-        {% endif %}
-        <button type="submit" class="btn">Filtrer</button>
-        <a href="{{ base_url }}commandes">Réinitialiser</a>
-    </form>
+use App\Utils\CommandeService;
+use App\Utils\Config;
+use App\Utils\Csrf;
+use App\Utils\PanierService;
+use flight\Engine;
+use flight\Session;
+use InvalidArgumentException;
+use RuntimeException;
 
-    {% if commandes is empty %}
-        {% if a_filtres %}
-            <p>Aucune commande ne correspond à ces filtres.</p>
-            <a href="{{ base_url }}commandes" class="btn">Réinitialiser les filtres</a>
-        {% else %}
-            <p>Aucune commande pour le moment.</p>
+use App\Utils\ClientService;
 
-            <a href="{{ base_url }}jouets" class="btn">
-                Découvrir nos jouets
-            </a>
-        {% endif %}
-    {% else %}
-        <table>
-            <thead>
-                <tr>
-                    <th><a href="{{ base_url }}commandes?{{ params|merge({sort: 'id', dir: (tri == 'id' and ordre == 'asc') ? 'desc' : 'asc'})|url_encode }}">N°{{ tri == 'id' ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a></th>
-                    {% if is_admin %}
-                        <th>Client</th>
-                    {% endif %}
-                    <th><a href="{{ base_url }}commandes?{{ params|merge({sort: 'date', dir: (tri == 'date' and ordre == 'asc') ? 'desc' : 'asc'})|url_encode }}">Date{{ tri == 'date' ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a></th>
-                    <th>Mode de paiement</th>
-                    <th><a href="{{ base_url }}commandes?{{ params|merge({sort: 'total', dir: (tri == 'total' and ordre == 'asc') ? 'desc' : 'asc'})|url_encode }}">Total{{ tri == 'total' ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a></th>
-                    <th><a href="{{ base_url }}commandes?{{ params|merge({sort: 'statut', dir: (tri == 'statut' and ordre == 'asc') ? 'desc' : 'asc'})|url_encode }}">Statut{{ tri == 'statut' ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a></th>
-                    <th>Action</th>
-                </tr>
-            </thead>
+class CommandeController
+{
+    private $app;
+    private $config;
+    private $session;
+    private $commandes;
+    private $panier;
+    private $csrf;
+    private $clients;
 
-            <tbody>
-                {% for commande in commandes %}
-                    <tr>
-                        <td>{{ commande.id }}</td>
-                        {% if is_admin %}
-                            <td>{{ commande.client }}</td>
-                        {% endif %}
-                        <td>{{ commande.created_at }}</td>
-                        <td>{{ commande.mode_paiement }}</td>
-                        <td>{{ commande.total|number_format(0, ',', ' ') }} Ar</td>
-                        <td>{{ commande.statut }}</td>
-                        <td>
-                            <a href="{{ base_url }}commandes/{{ commande.id }}">
-                                Voir détails
-                            </a>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    {% endif %}
+    public function __construct(
+        Engine $app,
+        Config $config,
+        Session $session,
+        CommandeService $commandes,
+        PanierService $panier,
+        Csrf $csrf,
+        ClientService $clients
+    ) {
+        $this->app = $app;
+        $this->config = $config;
+        $this->session = $session;
+        $this->commandes = $commandes;
+        $this->panier = $panier;
+        $this->csrf = $csrf;
+        $this->clients = $clients;
+    }
 
-    <p>
-        <a href="{{ base_url }}jouets">Retour à la boutique</a>
-    </p>
-</div>
-{% endblock %}
+    public function paiement(): void
+    {
+        $clientId = $this->exigerConnexion();
+
+        if ($clientId === null) {
+            return;
+        }
+
+        $articles = $this->panier->contenu($clientId);
+
+        if ($articles === []) {
+            $this->redirect('panier');
+            return;
+        }
+
+        $this->app->render('commandes/paiement', [
+            'articles' => $articles,
+            'total' => $this->panier->total($clientId),
+            'modes' => $this->commandes->modesPaiement(),
+            'error' => null,
+            'csrf_token' => $this->csrf->token(),
+        ]);
+    }
+
+    public function creer(): void
+    {
+        $clientId = $this->exigerConnexion();
+
+        if ($clientId === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $token = (string) ($data['csrf_token'] ?? '');
+
+        if (!$this->csrf->verifier($token)) {
+            $this->app->halt(403, 'Formulaire expiré ou invalide.');
+            return;
+        }
+
+        $modePaiementId = (int) ($data['mode_paiement_id'] ?? 0);
+
+        try {
+            $commandeId = $this->commandes->creer(
+                $clientId,
+                $modePaiementId
+            );
+
+            $this->app->render('commandes/confirmation', [
+                'commande_id' => $commandeId,
+            ]);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            $articles = $this->panier->contenu($clientId);
+
+            $this->app->render('commandes/paiement', [
+                'articles' => $articles,
+                'total' => $this->panier->total($clientId),
+                'modes' => $this->commandes->modesPaiement(),
+                'error' => $e->getMessage(),
+                'csrf_token' => $this->csrf->token(),
+            ]);
+        }
+    }
+
+    private function exigerConnexion(): ?int
+    {
+        $id = $this->session->get('client_id');
+
+        if ($id === null) {
+            $this->redirect('connexion');
+            return null;
+        }
+
+        return (int) $id;
+    }
+
+    private function redirect(string $path): void
+    {
+        $this->app->redirect($this->config->baseUrl() . $path);
+    }
+
+
+    public function historique(): void
+    {
+        $clientId = $this->exigerConnexion();
+
+        if ($clientId === null) {
+            return;
+        }
+
+        $client = $this->clients->trouver($clientId);
+
+        $isAdmin = $client !== null && $client['role'] === 'admin';
+        $query = $this->app->request()->query;
+
+        $statut = (string) ($query['statut'] ?? '');
+        if (!in_array($statut, CommandeService::STATUTS, true)) {
+            $statut = '';
+        }
+        // Dates : seulement au format AAAA-MM-JJ, sinon ignorées
+        $date = static function ($v): string {
+            $v = (string) $v;
+            return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1 ? $v : '';
+        };
+        $filtres = [
+            'statut'     => $statut,
+            'date_debut' => $date($query['date_debut'] ?? ''),
+            'date_fin'   => $date($query['date_fin'] ?? ''),
+            'q'          => $isAdmin ? trim((string) ($query['q'] ?? '')) : '',
+        ];
+
+        $tri = (string) ($query['sort'] ?? 'id');
+        if (!isset(CommandeService::TRIS[$tri])) {
+            $tri = 'id';
+        }
+        $ordre = (($query['dir'] ?? 'desc') === 'asc') ? 'asc' : 'desc';
+
+        $commandes = $this->commandes->lister($isAdmin ? null : $clientId, $filtres, $tri, $ordre);
+
+        $filtresActifs = array_filter($filtres, fn($v) => $v !== '');
+
+        // Résumé de la liste affichée : même règle de CA que le tableau de bord
+        $ca = 0.0;
+        $nbCa = 0;
+        foreach ($commandes as $c) {
+            if (in_array($c['statut'], CommandeService::STATUTS_CA, true)) {
+                $ca += (float) $c['total'];
+                $nbCa++;
+            }
+        }
+
+        $this->app->render('commandes/historique', [
+            'nb_commandes' => count($commandes),
+            'ca_total' => $ca,
+            'nb_ca' => $nbCa,
+            'commandes' => $commandes,
+            'is_admin' => $isAdmin,
+            'filtres' => $filtres,
+            'a_filtres' => $filtresActifs !== [],
+            'params' => $filtresActifs + ['sort' => $tri, 'dir' => $ordre],
+            'tri' => $tri,
+            'ordre' => $ordre,
+            'statuts' => CommandeService::STATUTS,
+        ]);
+    }
+
+
+    public function detail($id): void
+    {
+        $clientId = $this->exigerConnexion();
+
+        if ($clientId === null) {
+            return;
+        }
+
+        $client = $this->clients->trouver($clientId);
+
+        $isAdmin = $client !== null && $client['role'] === 'admin';
+
+        $donnees = $isAdmin
+            ? $this->commandes->detailsAdmin((int) $id)
+            : $this->commandes->details((int) $id, $clientId);
+
+        if ($donnees === null) {
+            $this->app->halt(404, 'Commande introuvable.');
+            return;
+        }
+
+        $this->app->render('commandes/detail', array_merge($donnees, [
+            'is_admin' => $isAdmin,
+            'csrf_token' => $this->csrf->token(),
+        ]));
+    }
+
+
+    private function exigerAdmin(): bool
+    {
+        $id = $this->session->get('client_id');
+
+        if ($id === null) {
+            $this->redirect('connexion');
+            return false;
+        }
+
+        $client = $this->clients->trouver((int) $id);
+
+        if ($client === null || $client['role'] !== 'admin') {
+            $this->app->halt(403, 'Accès réservé aux administrateurs.');
+            return false;
+        }
+
+        return true;
+    }
+
+    public function annuler($id): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $token = (string) ($data['csrf_token'] ?? '');
+
+        if (!$this->csrf->verifier($token)) {
+            $this->app->halt(403, 'Formulaire expiré ou invalide.');
+            return;
+        }
+
+        try {
+            $this->commandes->annuler((int) $id);
+            $this->app->redirect($this->config->baseUrl() . 'commandes');
+        } catch (RuntimeException $e) {
+            $this->app->halt(400, $e->getMessage());
+        }
+    }
+
+
+    public function livrer($id): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $token = (string) ($data['csrf_token'] ?? '');
+
+        if (!$this->csrf->verifier($token)) {
+            $this->app->halt(403, 'Formulaire expiré ou invalide.');
+            return;
+        }
+
+        try {
+            $this->commandes->marquerLivree((int) $id);
+            $this->app->redirect($this->config->baseUrl() . 'commandes');
+        } catch (RuntimeException $e) {
+            $this->app->halt(400, $e->getMessage());
+        }
+    }
+}

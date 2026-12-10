@@ -90,11 +90,10 @@
     {% block head %}{% endblock %}
 </head>
 <body>
-    <div class="ribbon">Emballage cadeau en papier kraft recyclé offert • Livraison à Antananarivo et partout à Madagascar</div>
 
     <header class="site-header">
         <div class="header-inner">
-            <a class="brand" href="{{ base_url }}accueil">
+            <a class="brand" href="{{ base_url }}{{ is_admin ? 'tableau-de-bord' : 'accueil' }}">
                 <span class="brand-logo">🧸</span>
                 <span>
                     <span class="brand-name">Toy<span>Store</span></span>
@@ -103,6 +102,9 @@
             </a>
 
             <nav class="main-nav" aria-label="Navigation principale">
+                {% if is_admin %}
+                    <a href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
+                {% endif %}
                 <a href="{{ base_url }}accueil">Accueil</a>
                 <a href="{{ base_url }}jouets">Catalogue</a>
                 <a href="{{ base_url }}panier">Mon panier</a>
