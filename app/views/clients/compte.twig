@@ -4,11 +4,19 @@
 
 {% block head %}
 <style nonce="{{ csp_nonce }}">
-    form button { padding: 0.5rem 1rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+    form label { display: block; margin-top: 1rem; font-weight: 600; }
+    form input { width: 100%; padding: 0.5rem; margin-top: 0.25rem; border-radius: 6px; border: 1px solid var(--border); background: var(--field); color: var(--text); font: inherit; }
+    form button { margin-top: 1.2rem; padding: 0.5rem 1rem; border: 0; border-radius: 6px; background: var(--accent-strong); color: #fff; font: inherit; cursor: pointer; }
+    .error { color: var(--danger); font-size: 0.9rem; margin-top: 0.25rem; }
+    .succes { border-color: var(--sage-dark); font-weight: 600; }
 </style>
 {% endblock %}
 
 {% block body %}
+{% if succes %}
+    <div class="card succes" role="status">✔ {{ succes }}</div>
+{% endif %}
+
 <div class="card">
     <h1>Bonjour {{ client.nom }}</h1>
     <p class="muted">{{ client.email }}{% if client.telephone %} · {{ client.telephone }}{% endif %}</p>
@@ -16,6 +24,50 @@
     <form method="post" action="{{ base_url }}deconnexion">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button type="submit">Se déconnecter</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Mon profil</h2>
+    <form method="post" action="{{ base_url }}compte/profil">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label for="nom">Nom</label>
+        <input id="nom" name="nom" autocomplete="name" maxlength="100"
+               value="{{ old.nom is defined ? old.nom : client.nom }}" required>
+        {% if errors_profil.nom is defined %}<div class="error">⚠ {{ errors_profil.nom }}</div>{% endif %}
+
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email"
+               value="{{ old.email is defined ? old.email : client.email }}" required>
+        {% if errors_profil.email is defined %}<div class="error">⚠ {{ errors_profil.email }}</div>{% endif %}
+
+        <label for="mot_de_passe_actuel">Mot de passe actuel (seulement si vous changez d'e-mail)</label>
+        <input id="mot_de_passe_actuel" name="mot_de_passe_actuel" type="password" autocomplete="current-password">
+        {% if errors_profil.mot_de_passe_actuel is defined %}<div class="error">⚠ {{ errors_profil.mot_de_passe_actuel }}</div>{% endif %}
+
+        <button type="submit">Enregistrer le profil</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Changer mon mot de passe</h2>
+    <form method="post" action="{{ base_url }}compte/mot-de-passe">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label for="ancien_mot_de_passe">Ancien mot de passe</label>
+        <input id="ancien_mot_de_passe" name="ancien_mot_de_passe" type="password" autocomplete="current-password" required>
+        {% if errors_mdp.ancien_mot_de_passe is defined %}<div class="error">⚠ {{ errors_mdp.ancien_mot_de_passe }}</div>{% endif %}
+
+        <label for="nouveau_mot_de_passe">Nouveau mot de passe (8 caractères minimum)</label>
+        <input id="nouveau_mot_de_passe" name="nouveau_mot_de_passe" type="password" autocomplete="new-password" minlength="8" required>
+        {% if errors_mdp.nouveau_mot_de_passe is defined %}<div class="error">⚠ {{ errors_mdp.nouveau_mot_de_passe }}</div>{% endif %}
+
+        <label for="confirmation">Confirmer le nouveau mot de passe</label>
+        <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" minlength="8" required>
+        {% if errors_mdp.confirmation is defined %}<div class="error">⚠ {{ errors_mdp.confirmation }}</div>{% endif %}
+
+        <button type="submit">Changer le mot de passe</button>
     </form>
 </div>
 {% endblock %}
