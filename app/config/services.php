@@ -110,6 +110,12 @@ $session = new Session($sessionOptions);
 
 // Pour l'en-tête : afficher "Mon compte" si un client est connecté
 $twig->addGlobal('client_id', PHP_SAPI === 'cli' ? null : $session->get('client_id'));
+// Pour le menu : lien vers le tableau de bord quand l'utilisateur connecté est administrateur
+$estAdmin = false;
+if (PHP_SAPI !== 'cli' && $db instanceof SimplePdo && $session->get('client_id') !== null) {
+    $estAdmin = $db->fetchField('SELECT role FROM clients WHERE id = ?', [(int) $session->get('client_id')]) === 'admin';
+}
+$twig->addGlobal('is_admin', $estAdmin);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)

@@ -12,6 +12,8 @@
             --muted: #795548;
             --accent: #E07A5F;
             --accent-hover: #D16649;
+            --accent-strong: #B84E33; /* version foncée de l'accent pour le texte et les boutons (contraste >= 4,5) */
+            --accent-strong-hover: #A63F28;
             --border: #D8C3A5;
             --field: #FFFFFF;
             --danger: #C0392B;
@@ -34,7 +36,7 @@
             line-height: 1.5;
             min-height: 100vh;
         }
-        a { color: var(--accent); text-decoration: none; }
+        a { color: var(--accent-strong); text-decoration: none; }
         a:hover { text-decoration: underline; }
         .ribbon { background: var(--espresso); color: #FAF6F0; font-size: 0.8rem; text-align: center; padding: 0.45rem 1rem; }
         header.site-header {
@@ -54,11 +56,11 @@
             border: 2px solid var(--kraft-dark); display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
         }
         .brand-name { font-weight: 800; font-size: 1.5rem; line-height: 1; }
-        .brand-name span { color: var(--accent); }
+        .brand-name span { color: var(--accent-strong); }
         .brand-sub { display: block; font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-top: 3px; }
         nav.main-nav { display: flex; gap: 1.5rem; font-size: 0.95rem; font-weight: 600; }
         nav.main-nav a { color: var(--espresso-light); padding: 0.2rem 0; border-bottom: 2px solid transparent; }
-        nav.main-nav a:hover { color: var(--accent); text-decoration: none; border-bottom-color: var(--border); }
+        nav.main-nav a:hover { color: var(--accent-strong); text-decoration: none; border-bottom-color: var(--border); }
         .auth-actions { display: flex; gap: 0.6rem; }
         .btn-outline, .btn-solid {
             display: inline-block; padding: 0.55rem 1.1rem; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
@@ -66,8 +68,8 @@
         }
         .btn-outline { background: var(--panel); color: var(--espresso); }
         .btn-outline:hover { background: #F3EBE0; text-decoration: none; }
-        .btn-solid { background: var(--accent); color: #fff; border-color: var(--accent); }
-        .btn-solid:hover { background: var(--accent-hover); text-decoration: none; }
+        .btn-solid { background: var(--accent-strong); color: #fff; border-color: var(--accent-strong); }
+        .btn-solid:hover { background: var(--accent-strong-hover); text-decoration: none; }
         main.container { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
@@ -84,7 +86,9 @@
         ul.posts li:last-child { border-bottom: none; }
         code { background: var(--kraft); padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
         @media (max-width: 900px) {
-            nav.main-nav { display: none; }
+            /* Téléphone : le menu passe sous le logo, sur toute la largeur, et défile sur le côté s'il est trop long */
+            nav.main-nav { order: 3; width: 100%; gap: 1.1rem; overflow-x: auto; white-space: nowrap; padding-bottom: 0.3rem; }
+            .header-inner { padding: 0.7rem 1rem; }
         }
     </style>
     {% block head %}{% endblock %}
@@ -94,7 +98,7 @@
 
     <header class="site-header">
         <div class="header-inner">
-            <a class="brand" href="{{ base_url }}accueil">
+            <a class="brand" href="{{ base_url }}{{ is_admin ? 'tableau-de-bord' : 'accueil' }}">
                 <span class="brand-logo">🧸</span>
                 <span>
                     <span class="brand-name">Toy<span>Store</span></span>
@@ -103,6 +107,9 @@
             </a>
 
             <nav class="main-nav" aria-label="Navigation principale">
+                {% if is_admin %}
+                    <a href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
+                {% endif %}
                 <a href="{{ base_url }}accueil">Accueil</a>
                 <a href="{{ base_url }}jouets">Catalogue</a>
                 <a href="{{ base_url }}panier">Mon panier</a>

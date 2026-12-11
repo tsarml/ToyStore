@@ -81,8 +81,9 @@ class ClientController
             return;
         }
 
-        $this->ouvrirSession($client['id']);
-        $this->redirect('compte');
+        $this->ouvrirSession($client['id'], (string) $client['role']);
+        // La page d'accueil de l'administrateur est son tableau de bord
+        $this->redirect($client['role'] === 'admin' ? 'tableau-de-bord' : 'compte');
     }
 
     public function deconnexion(): void
@@ -120,11 +121,13 @@ class ClientController
         $this->app->redirect($this->config->baseUrl() . $path);
     }
 
-    private function ouvrirSession(int $clientId): void
+    private function ouvrirSession(int $clientId, string $role = 'client'): void
     {
         // Nouvel identifiant de session après connexion (anti fixation de session)
         $this->session->regenerate(true);
         $this->session->set('client_id', $clientId);
+        // Sert seulement à adapter le menu : les droits sont revérifiés en base à chaque page admin
+        $this->session->set('client_role', $role);
     }
 
     /**

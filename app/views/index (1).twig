@@ -1,0 +1,57 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ titre }} — ToyStore{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    form label { display: block; margin-top: 1rem; font-weight: 600; }
+    form input, form textarea, form select { width: 100%; padding: 0.5rem; margin-top: 0.25rem; border-radius: 6px; border: 1px solid var(--border); background: var(--field); color: var(--text); font: inherit; }
+    form button { margin-top: 1.5rem; padding: 0.6rem 1.2rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+    .error { color: var(--danger); font-size: 0.9rem; margin-top: 0.25rem; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>{{ titre }}</h1>
+    <form method="post" action="{{ base_url }}{{ action }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label for="nom">Nom</label>
+        <input id="nom" name="nom" value="{{ jouet.nom|default('') }}" required>
+        {% if errors.nom is defined %}<div class="error">{{ errors.nom }}</div>{% endif %}
+
+        <label for="reference">Référence</label>
+        <input id="reference" name="reference" value="{{ jouet.reference|default('') }}">
+        {% if errors.reference is defined %}<div class="error">{{ errors.reference }}</div>{% endif %}
+
+        <label for="categorie_id">Catégorie</label>
+        <select id="categorie_id" name="categorie_id" required>
+            <option value="">— Choisir —</option>
+            {% for c in categories %}
+                <option value="{{ c.id }}" {{ (jouet.categorie_id|default('')) == c.id ? 'selected' : '' }}>{{ c.nom }}</option>
+            {% endfor %}
+        </select>
+        {% if errors.categorie_id is defined %}<div class="error">{{ errors.categorie_id }}</div>{% endif %}
+
+        <label for="prix">Prix (Ar)</label>
+        <input id="prix" name="prix" value="{{ jouet.prix|default('') }}" required>
+        {% if errors.prix is defined %}<div class="error">{{ errors.prix }}</div>{% endif %}
+
+        <label for="stock">Stock</label>
+        <input id="stock" name="stock" type="number" min="0" value="{{ jouet.stock|default('0') }}" required>
+        {% if errors.stock is defined %}<div class="error">{{ errors.stock }}</div>{% endif %}
+
+        <label for="image">Image (nom de fichier ou adresse)</label>
+        <input id="image" name="image" value="{{ jouet.image|default('') }}">
+        {% if errors.image is defined %}<div class="error">{{ errors.image }}</div>{% endif %}
+
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="4">{{ jouet.description|default('') }}</textarea>
+        {% if errors.description is defined %}<div class="error">{{ errors.description }}</div>{% endif %}
+
+        <button type="submit">Enregistrer</button>
+    </form>
+    <p class="muted"><a href="{{ base_url }}jouets">Annuler</a></p>
+</div>
+{% endblock %}

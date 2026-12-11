@@ -22,6 +22,7 @@ use App\Middleware\SecurityHeadersMiddleware;
 use App\Controller\PanierController;
 
 use App\Controller\CommandeController;
+use App\Controller\DashboardController;
 
 
 $router->group('', function (Router $router) use ($config) {
@@ -36,7 +37,7 @@ $router->group('', function (Router $router) use ($config) {
         // Catalogue public
         $router->get('/jouets', [JouetController::class, 'index']);
         $router->get('/jouets/@id:[0-9]+', [JouetController::class, 'show']);
-
+        $router->get('/jouets/suggestions', [JouetController::class, 'suggestions']);
         // Administration des jouets
         $router->get('/jouets/nouveau', [JouetController::class, 'nouveau']);
         $router->post('/jouets', [JouetController::class, 'creer']);
@@ -61,6 +62,11 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'detail']);
         $router->post('/commandes/@id:[0-9]+/annuler', [CommandeController::class, 'annuler']);
         $router->post('/commandes/@id:[0-9]+/livrer', [CommandeController::class, 'livrer']);
+        $router->post('/commandes/@id:[0-9]+/payer', [CommandeController::class, 'payer']);
+        $router->post('/commandes/@id:[0-9]+/lignes/@ligne:[0-9]+', [CommandeController::class, 'modifierLigne']);
+
+        // Tableau de bord (administrateur)
+        $router->get('/tableau-de-bord', [DashboardController::class, 'index']);
 
         // Catalogue des catégories
         $router->get('/categories', [CategorieController::class, 'index']);

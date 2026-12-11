@@ -2,35 +2,41 @@
 
 {% block title %}Commande n°{{ commande.id }} — ToyStore{% endblock %}
 
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .statut { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: var(--espresso); }
+    .statut-draft { background: var(--kraft); }
+    .statut-validated { background: var(--mustard); }
+    .statut-delivered { background: #CFE5D8; }
+    .statut-cancelled { background: #F4D3CE; color: #7A261B; }
+    .bilan { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin: 0.75rem 0; }
+    .actions-admin { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1rem 0; }
+    .ligne-form { display: inline-flex; gap: 0.4rem; align-items: center; margin: 0 0.3rem 0 0; }
+    .ligne-form input[type=number] { width: 4.5rem; padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; }
+    .paiement-form { display: grid; gap: 0.5rem; max-width: 22rem; margin: 1rem 0; }
+    .paiement-form select, .paiement-form input { padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 0.95rem; }
+</style>
+{% endblock %}
+
 {% block body %}
+{% set libelles = {'draft': 'En cours de paiement', 'validated': 'Validée', 'delivered': 'Livrée', 'cancelled': 'Annulée'} %}
 <div class="card">
     <h1>Commande n°{{ commande.id }}</h1>
 
-    <p><strong>Date :</strong> {{ commande.created_at }}</p>
-    <p><strong>Mode de paiement :</strong> {{ commande.mode_paiement }}</p>
-    <p><strong>Statut :</strong> {{ commande.statut }}</p>
-
-    {% if is_admin and commande.statut == 'validated' %}
-        <form method="POST" action="{{ base_url }}commandes/{{ commande.id }}/annuler">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit"
-                    onclick="return confirm('Voulez-vous vraiment annuler cette commande ?')">
-                Annuler la commande
-            </button>
-        </form>
+    {% if error %}
+        <p class="error">{{ error }}</p>
     {% endif %}
 
-        {% if is_admin and commande.statut == 'validated' %}
-        <form method="POST" action="{{ base_url }}commandes/{{ commande.id }}/livrer">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit"
-                    onclick="return confirm('Confirmer la livraison de cette commande ?')">
-                Marquer comme livrée
-            </button>
-        </form>
-    {% endif %}
+    <p><strong>Client :</strong> {{ commande.client }}</p>
+    <p><strong>Date de commande :</strong> {{ commande.created_at|date('d/m/Y H:i') }}</p>
+    <p><strong>Statut :</strong> <span class="statut statut-{{ commande.statut }}">{{ libelles[commande.statut] ?? commande.statut }}</span></p>
+    <p><strong>Livraison :</strong>
+        {% if commande.statut == 'delivered' %}Livrée{% elseif commande.statut == 'cancelled' %}—{% else %}Non livrée{% endif %}
+    </p>
 
     <h2>Articles commandés</h2>
+
+    {% set modifiable = not is_admin and commande.statut == 'draft' %}
 
     <table>
         <thead>
@@ -39,6 +45,7 @@
                 <th>Prix unitaire</th>
                 <th>Quantité</th>
                 <th>Sous-total</th>
+                {% if modifiable %}<th>Modifier</th>{% endif %}
             </tr>
         </thead>
 
@@ -49,15 +56,115 @@
                     <td>{{ article.prix_unitaire|number_format(0, ',', ' ') }} Ar</td>
                     <td>{{ article.quantite }}</td>
                     <td>{{ article.sous_total|number_format(0, ',', ' ') }} Ar</td>
+                    {% if modifiable %}
+                        <td>
+                            <form class="ligne-form" method="POST" action="{{ base_url }}commandes/{{ commande.id }}/lignes/{{ article.ligne_id }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="number" name="quantite" min="1" value="{{ article.quantite }}" aria-label="Nouvelle quantité de {{ article.nom }}">
+                                <button type="submit" class="btn-outline">Changer</button>
+                            </form>
+                            {% if articles|length > 1 %}
+                                <form class="ligne-form" method="POST" action="{{ base_url }}commandes/{{ commande.id }}/lignes/{{ article.ligne_id }}"
+                                      data-confirm="Retirer « {{ article.nom }} » de la commande ?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="quantite" value="0">
+                                    <button type="submit" class="btn-outline">Retirer</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    {% endif %}
                 </tr>
             {% endfor %}
         </tbody>
     </table>
 
-    <h2>
-        Total : {{ commande.total|number_format(0, ',', ' ') }} Ar
-    </h2>
+    {% if modifiable %}
+        <p class="muted">Le prix unitaire reste celui de votre commande. Le total est recalculé à chaque changement, sans pouvoir descendre sous ce que vous avez déjà payé.</p>
+    {% endif %}
 
-    <a href="{{ base_url }}commandes">Retour à mes commandes</a>
+    <h2>Total : {{ commande.total|number_format(0, ',', ' ') }} Ar</h2>
+
+    <h2>Paiements</h2>
+
+    {% if paiements is empty %}
+        <p>Aucun paiement enregistré.</p>
+    {% else %}
+        <p class="muted">{{ paiements|length }} paiement{{ paiements|length > 1 ? 's' : '' }}</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>N°</th>
+                    <th>Date</th>
+                    <th>Mode</th>
+                    <th>Montant</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pa in paiements %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ pa.created_at|date('d/m/Y H:i') }}</td>
+                        <td>{{ pa.mode_paiement }}</td>
+                        <td>{{ pa.montant|number_format(0, ',', ' ') }} Ar</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <div class="bilan">
+        <span>Déjà payé : <strong>{{ paye|number_format(0, ',', ' ') }} Ar</strong></span>
+        {% if commande.statut != 'cancelled' %}
+            <span>Reste à payer : <strong>{{ reste|number_format(0, ',', ' ') }} Ar</strong></span>
+        {% endif %}
+    </div>
+
+    {% if not is_admin and commande.statut == 'draft' %}
+        <h2>Payer</h2>
+        <form class="paiement-form" method="POST" action="{{ base_url }}commandes/{{ commande.id }}/payer">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <label for="mode_paiement_id">Mode de paiement</label>
+            <select name="mode_paiement_id" id="mode_paiement_id" required>
+                <option value="">-- Choisir --</option>
+                {% for mode in modes %}
+                    <option value="{{ mode.id }}">{{ mode.libelle }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="montant">Montant (en Ar, au maximum {{ reste|number_format(0, ',', ' ') }})</label>
+            <input type="text" inputmode="decimal" name="montant" id="montant" value="{{ reste }}" required>
+
+            <button type="submit" class="btn-solid">Payer</button>
+        </form>
+    {% endif %}
+
+    {% if is_admin and (commande.statut == 'draft' or commande.statut == 'validated') %}
+        <div class="actions-admin">
+            <form method="POST" action="{{ base_url }}commandes/{{ commande.id }}/annuler"
+                  data-confirm="Voulez-vous vraiment annuler cette commande ?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-outline">Annuler la commande</button>
+            </form>
+
+            {% if commande.statut == 'validated' %}
+                <form method="POST" action="{{ base_url }}commandes/{{ commande.id }}/livrer"
+                      data-confirm="Confirmer la livraison de cette commande ?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn-solid">Marquer comme livrée</button>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <a href="{{ base_url }}commandes">{{ is_admin ? 'Retour aux commandes' : 'Retour à mes commandes' }}</a>
 </div>
+
+<script nonce="{{ csp_nonce }}">
+    document.querySelectorAll('form[data-confirm]').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            if (!confirm(f.dataset.confirm)) { e.preventDefault(); }
+        });
+    });
+</script>
 {% endblock %}

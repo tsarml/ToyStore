@@ -38,16 +38,55 @@ class JouetController
 
     public function index(): void
     {
-        $page = (int) ($this->app->request()->query['page'] ?? 1);
-        $liste = $this->jouets->lister($page);
+        $query = $this->app->request()->query;
+
+        $page = (int) ($query['page'] ?? 1);
+        $estAdmin = $this->estAdmin();
+        // Un client ne peut filtrer que sur « en stock » ; « rupture » est réservé à l'admin
+        $dispoAutorisee = $estAdmin ? ['stock', 'rupture'] : ['stock'];
+
+        $filtres = [
+            'q'          => trim((string) ($query['q'] ?? '')),
+            'categories' => array_map('intval', array_filter((array) ($query['categories'] ?? []), 'is_numeric')),
+            'ages'       => array_values(array_intersect((array) ($query['ages'] ?? []), array_keys(JouetService::TRANCHES_AGE))),
+            'prix_min'   => is_numeric($query['prix_min'] ?? null) ? (float) $query['prix_min'] : null,
+            'prix_max'   => is_numeric($query['prix_max'] ?? null) ? (float) $query['prix_max'] : null,
+            'dispo'      => array_values(array_intersect((array) ($query['dispo'] ?? []), $dispoAutorisee)),
+        ];
+
+        // Tri : la clé vient de l'URL mais seule une clé de la liste blanche passe
+        $tri = (string) ($query['sort'] ?? 'nom');
+        if (!isset(JouetService::TRIS[$tri])) {
+            $tri = 'nom';
+        }
+        $ordre = (($query['dir'] ?? 'asc') === 'desc') ? 'desc' : 'asc';
+
+        $liste = $this->jouets->lister($page, JouetService::PAR_PAGE, $tri, $ordre, $filtres);
+
+        // Filtres actifs seulement : sert à garder les filtres dans les liens de pagination
+        $filtresActifs = array_filter($filtres, fn($v) => $v !== null && $v !== '' && $v !== []);
+        // Tri ajouté : il reste dans l'adresse quand on change de page
+        $params = $filtresActifs + ['sort' => $tri, 'dir' => $ordre];
 
         $this->render('jouets/index', [
-            'jouets' => $liste['items'],
-            'page' => $liste['page'],
-            'pages' => $liste['pages'],
-            'total' => $liste['total'],
-            'is_admin' => $this->estAdmin(),
+            'jouets'     => $liste['items'],
+            'page'       => $liste['page'],
+            'pages'      => $liste['pages'],
+            'total'      => $liste['total'],
+            'filtres'    => $filtres,
+            'params'     => $params,
+            'a_filtres'  => $filtresActifs !== [],
+            'tri'        => $tri,
+            'ordre'      => $ordre,
+            'categories' => $this->jouets->categories(),
+            'is_admin'   => $estAdmin,
         ]);
+    }
+
+    public function suggestions(): void
+    {
+        $q = (string) ($this->app->request()->query['q'] ?? '');
+        $this->app->json($this->jouets->suggestions($q));
     }
 
     public function show($id): void

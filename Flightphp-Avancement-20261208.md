@@ -73,19 +73,21 @@
 |---|---|---|---|
 | Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 08-12-2026 | ETU004274 |
 | Création d'une commande avec plusieurs lignes | [x] | 08-12-2026 | ETU004274 |
-| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 08-12-2026| ETU004274 |
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 08-12-2026 | ETU004274 |
 | Total de la commande recalculé à chaque modification des lignes | [x] | 09-12-2026 | les deux |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | 09-12-2026 | ETU004274 |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 09-12-2026 | ETU004274 |
 | Liste et détail d'une commande avec le client et les lignes | [x] | 08-12-2026 | ETU004274 |
 | Un utilisateur ne modifie que ses propres commandes | [x] | 09-12-2026 | ETU004274 |
 | Annulation d'une commande par le gestionnaire | [x] | 09-12-2026 | ETU004274 |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
+
 Le total d'une commande est calculé en additionnant les sous-totaux de chaque ligne (quantité × prix unitaire).
 Le prix unitaire est copié depuis le catalogue au moment de la commande afin de conserver le prix appliqué lors de l'achat.
 Comme ça, même si le prix du jouet change dans le catalogue, le montant de l'ancienne commande ne change pas.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
+
 On s'est connecté avec un compte client et on a essayé d'ouvrir directement une commande appartenant à un autre client.
 L'application a refusé l'accès et a affiché une erreur 404.
 Le test est réussi : un client ne peut consulter que ses propres commandes, alors qu'un administrateur peut consulter toutes les commandes.
@@ -96,17 +98,28 @@ Le test est réussi : un client ne peut consulter que ses propres commandes, alo
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | ETU004159 | 09-12-2026 |
-| Recherche textuelle avec délai de déclenchement | [x] | ETU004159 | 09-12-2026 |
-| Filtres (statut, date, catégorie) | [x] | ETU004159 | 09-12-2026 |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | ETU004159 | 09-12-2026 |
-| Message clair quand aucun résultat ne correspond | [x] | ETU004159 | 09-12-2026 |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 09-12-2026 | ETU004159 |
+| Recherche textuelle avec délai de déclenchement | [x] | 09-12-2026 | ETU004159 |
+| Filtres (statut, date, catégorie) | [x] | 09-12-2026 | ETU004159 |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | 09-12-2026 | ETU004159 |
+| Message clair quand aucun résultat ne correspond | [x] | 09-12-2026 | ETU004159 |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-…
+Le formulaire GET de la page envoie les filtres dans l'adresse (par exemple `/jouets?categories[]=3&prix_max=20&sort=prix`). `JouetController::index` lit ces paramètres, les convertit en entier ou en nombre, tri et tranches d'âge limités à une liste autorisée puis les passe à `JouetService::lister`. `construireWhere` transforme chaque filtre en condition SQL avec des `?`, donc sans risque d'injection, et la même clause WHERE sert au `COUNT(*)` et au `SELECT ... ORDER BY ... LIMIT 12 OFFSET`. Pour les commandes, le chemin est le même avec `CommandeController::historique` et `CommandeService::lister` (statut, dates, tri).
 
-**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** …
+**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** 178 jouets répartis dans 57 catégories (données du projet, sans ajout). Temps de réponse de la page `/jouets`, mesuré sur 10 essais par adresse en local :
+
+| Test | Temps moyen | Maximum |
+|---|---|---|
+| Sans filtre | 9 ms | 11 ms |
+| Tri par prix décroissant | 8 ms | 10 ms |
+| Recherche « mini » | 7 ms | 7 ms |
+| Catégories 1 et 2 + prix maximum 30 | 9 ms | 11 ms |
+| Âge 3-5 ans + en stock + tri par catégorie | 7 ms | 7 ms |
+| Recherche sans résultat (« zzzzzz ») | 8 ms | 10 ms |
+
+Toutes les pages répondent en moins de 15 ms, avec 12 jouets affichés par page (15 pages au total).
 
 ---
 
@@ -146,16 +159,27 @@ Cette règle permet de préserver les relations entre les données et d'éviter 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
+| Commandes du jour | [x] | 09-12-2026 | … |
+| Chiffre d'affaires | [x] | 09-12-2026 | … |
+| Commandes en attente | [x] | 09-12-2026 | … |
+| Choix de la période | [x] | 09-12-2026 | … |
+| Graphique d'évolution adapté à la donnée | [x] | 09-12-2026 | … |
 | Totaux identiques à ceux des listes | [ ] | … | … |
 
-**Type de graphique choisi et justification :** …
+**Type de graphique choisi et justification :**
+Choix d'une courbe avec la zone colorée en dessous pour le chiffre d'affaires par jour. On voit directement si les ventes montent ou descendent d'un jour à l'autre. Les barres servent à mieux comparer certaines choses entre elles. Les jours où il n'y a eu aucune vente, on met 0, sinon la courbe sauterait des dates.
+Ajout de 3 autres graphes : un anneau pour voir combien il y a de commandes par statut (validée, livrée, annulée...), et deux graphes en barres pour les jouets les plus vendus et le chiffre d'affaires par catégorie.
 
 **Requête SQL principale du tableau de bord (à coller) :**
+
+```sql
+SELECT date(created_at) AS jour, COUNT(*) AS nb, SUM(total) AS ca
+FROM commandes
+WHERE statut IN ('validated','delivered')
+  AND date(created_at) BETWEEN :debut AND :fin
+GROUP BY date(created_at)
+ORDER BY jour;
+```
 
 ```sql
 …
@@ -192,8 +216,8 @@ Cette règle permet de préserver les relations entre les données et d'éviter 
 
 - [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
-- [ ] Affichage correct sur téléphone
+- [x] Contraste du texte vérifié avec un outil (valeur mesurée : …)
+- [x] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Remarques de la personne qui a testé et corrections apportées :**

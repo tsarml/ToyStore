@@ -50,7 +50,16 @@
             {% endfor %}
         </select>
 
-        <button type="submit">Confirmer ma commande</button>
+        <label for="montant">Montant payé maintenant (en Ar) :</label>
+
+        <input type="text" inputmode="decimal" name="montant" id="montant" value="{{ montant }}" required>
+
+        <p class="muted">
+            Vous pouvez payer en plusieurs fois. La commande est enregistrée dès ce premier paiement,
+            puis validée quand les {{ total|number_format(0, ',', ' ') }} Ar sont entièrement réglés.
+        </p>
+
+        <button type="submit">Payer et confirmer ma commande</button>
     </form>
 
     <p>
