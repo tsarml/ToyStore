@@ -189,12 +189,12 @@ ORDER BY jour;
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
-- [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
+- [x] Modification du nom et de l'e-mail
+- [x] Changement de mot de passe avec saisie de l'ancien
+- [x] Aucun champ « rôle » accepté dans une requête de profil
+- [x] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
-**Résultat du test :** …
+**Résultat du test :** Réussi. Connecté avec un compte `client`, envoi de `POST /compte/profil` avec un champ ajouté à la main `role=admin` (puis `role[]=admin` et `?role=admin` dans l'adresse). Le nom a été modifié, mais le rôle est resté `client` en base, et `/tableau-de-bord` répond toujours 403. Le contrôleur ne lit que `nom`, `email` et `mot_de_passe_actuel`, et la requête `UPDATE` n'écrit que `nom` et `email`. Test automatisé : `tests/Unit/ProfilTest.php`.
 
 ---
 

@@ -16,6 +16,7 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Utils\JouetService;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -131,6 +132,9 @@ $substitutions = [
 
 if ($db instanceof SimplePdo) {
     $substitutions[SimplePdo::class] = $db;
+    // Dice passe null aux paramètres facultatifs (?JouetService de HomeController) :
+    // on fournit l'instance pour que l'accueil affiche les jouets et les catégories.
+    $substitutions[JouetService::class] = new JouetService($db);
 }
 
 $container = $container->addRule('*', [

@@ -93,6 +93,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/deconnexion', [ClientController::class, 'deconnexion']);
         $router->get('/compte', [ClientController::class, 'compte']);
 
+        // Profil et paramètres (toujours sur le compte connecté : aucun identifiant dans l'adresse)
+        $router->post('/compte/profil', [ClientController::class, 'modifierProfil']);
+        $router->post('/compte/mot-de-passe', [ClientController::class, 'changerMotDePasse']);
+
         // Administration des clients
         $router->get('/clients/corbeille', [ClientAdminController::class, 'corbeille']);
         $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [ClientAdminController::class, 'supprimerDefinitivement']);

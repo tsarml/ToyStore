@@ -10,7 +10,8 @@ use flight\Engine;
 use flight\Session;
 
 /**
- * Inscription, connexion, déconnexion et page "Mon compte" des clients.
+ * Inscription, connexion, déconnexion et page "Mon compte" des clients
+ * (profil et changement de mot de passe).
  * Les formulaires sont protégés par un jeton CSRF stocké en session.
  */
 class ClientController
@@ -96,15 +97,80 @@ class ClientController
 
     public function compte(): void
     {
-        $id = $this->session->get('client_id');
-        $client = $id === null ? null : $this->clients->trouver((int) $id);
-
+        $client = $this->clientConnecte();
         if ($client === null) {
             $this->redirect('connexion');
             return;
         }
 
-        $this->render('clients/compte', ['client' => $client]);
+        // Message affiché une seule fois après une modification réussie
+        $succes = $this->session->get('flash_compte');
+        $this->session->delete('flash_compte');
+
+        $this->render('clients/compte', ['client' => $client, 'succes' => $succes]);
+    }
+
+    public function modifierProfil(): void
+    {
+        $this->verifierCsrf();
+
+        $client = $this->clientConnecte();
+        if ($client === null) {
+            $this->redirect('connexion');
+            return;
+        }
+
+        // Liste blanche : tout autre champ envoyé (role, id...) est ignoré
+        $data = $this->formData(['nom', 'email', 'mot_de_passe_actuel']);
+        $errors = $this->clients->validerProfil($client['id'], $data);
+
+        if ($errors !== []) {
+            unset($data['mot_de_passe_actuel']);
+            $this->render('clients/compte', [
+                'client' => $client,
+                'errors_profil' => $errors,
+                'old' => $data,
+            ]);
+            return;
+        }
+
+        $this->clients->modifierProfil($client['id'], $data);
+        $this->session->set('flash_compte', 'Votre profil a été mis à jour.');
+        $this->redirect('compte');
+    }
+
+    public function changerMotDePasse(): void
+    {
+        $this->verifierCsrf();
+
+        $client = $this->clientConnecte();
+        if ($client === null) {
+            $this->redirect('connexion');
+            return;
+        }
+
+        $data = $this->formData(['ancien_mot_de_passe', 'nouveau_mot_de_passe', 'confirmation']);
+        $errors = $this->clients->validerChangementMotDePasse($client['id'], $data);
+
+        if ($errors !== []) {
+            $this->render('clients/compte', ['client' => $client, 'errors_mdp' => $errors]);
+            return;
+        }
+
+        $this->clients->changerMotDePasse($client['id'], $data['nouveau_mot_de_passe']);
+        $this->session->regenerate(true);
+        $this->session->set('flash_compte', 'Votre mot de passe a été changé.');
+        $this->redirect('compte');
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    private function clientConnecte(): ?array
+    {
+        $id = $this->session->get('client_id');
+
+        return $id === null ? null : $this->clients->trouver((int) $id);
     }
 
     /**
