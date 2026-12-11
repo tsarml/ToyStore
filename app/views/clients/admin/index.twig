@@ -4,13 +4,21 @@
 
 {% block head %}
 <style nonce="{{ csp_nonce }}">
+    main.container { max-width: 1000px; }
     table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
     th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
+    tbody tr { position: relative; }
+    tbody tr:hover { background: var(--kraft); }
+    td a.row-link::after { content: ""; position: absolute; inset: 0; }
+    .num { text-align: right; }
     .pagination { display: flex; gap: 0.75rem; align-items: center; margin-top: 1rem; }
-    .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; }
+    .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; border: 0; font: inherit; cursor: pointer; }
     .btn:hover { text-decoration: none; opacity: 0.9; }
     .btn.disabled { background: var(--border); color: var(--muted); pointer-events: none; }
+    .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; align-items: end; margin: 1rem 0; }
+    .filtres label { font-size: 0.8rem; font-weight: 700; display: block; }
+    .filtres input { width: 100%; padding: 0.5rem 0.7rem; margin-top: 0.2rem; border: 1px solid var(--border); border-radius: 8px; background: var(--field); color: var(--text); font: inherit; }
 </style>
 {% endblock %}
 
@@ -18,30 +26,54 @@
 <div class="card">
     <h1>Clients</h1>
     <p class="muted">{{ total }} client{{ total > 1 ? 's' : '' }}</p>
+
+    <form method="get" action="{{ base_url }}clients" class="filtres">
+        <div><label for="nom">Nom</label>
+            <input id="nom" name="nom" value="{{ filtres.nom }}" placeholder="Rechercher…"></div>
+        <div><label for="date_debut">Achat du</label>
+            <input id="date_debut" name="date_debut" type="date" value="{{ filtres.date_debut }}"></div>
+        <div><label for="date_fin">au</label>
+            <input id="date_fin" name="date_fin" type="date" value="{{ filtres.date_fin }}"></div>
+        <div><label for="prix_min">Dépensé min (Ar)</label>
+            <input id="prix_min" name="prix_min" type="number" step="0.01" min="0" value="{{ filtres.prix_min }}"></div>
+        <div><label for="prix_max">Dépensé max (Ar)</label>
+            <input id="prix_max" name="prix_max" type="number" step="0.01" min="0" value="{{ filtres.prix_max }}"></div>
+        <div>
+            <button type="submit" class="btn">Filtrer</button>
+            <a href="{{ base_url }}clients">Réinitialiser</a>
+        </div>
+    </form>
+
     <p><a class="btn" href="{{ base_url }}clients/nouveau">Ajouter un client</a></p>
 
     <table>
         <thead>
-            <tr><th>Nom</th><th>E-mail</th><th>Téléphone</th><th>Rôle</th><th></th></tr>
+            <tr>
+                <th>Nom</th><th>E-mail</th><th>Téléphone</th>
+                <th class="num">Commandes</th><th class="num">Total dépensé</th><th>Dernier achat</th>
+            </tr>
         </thead>
         <tbody>
         {% for c in clients %}
             <tr>
-                <td><a href="{{ base_url }}clients/{{ c.id }}">{{ c.nom }}</a></td>
+                <td><a class="row-link" href="{{ base_url }}clients/{{ c.id }}">{{ c.nom }}</a></td>
                 <td>{{ c.email }}</td>
                 <td>{{ c.telephone }}</td>
-                <td>{{ c.role }}</td>
-                <td><a href="{{ base_url }}clients/{{ c.id }}/modifier">Modifier</a></td>
+                <td class="num">{{ c.nb_commandes }}</td>
+                <td class="num">{{ c.total_depense|number_format(2, ',', ' ') }} Ar</td>
+                <td>{{ c.derniere_commande ? c.derniere_commande|slice(0, 10) : '—' }}</td>
             </tr>
+        {% else %}
+            <tr><td colspan="6" class="muted">Aucun client ne correspond à ces filtres.</td></tr>
         {% endfor %}
         </tbody>
     </table>
 
     {% if pages > 1 %}
     <div class="pagination">
-        <a class="btn {{ page <= 1 ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page - 1 }}">← Précédent</a>
+        <a class="btn {{ page <= 1 ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page - 1 }}{{ qs ? '&' ~ qs : '' }}">← Précédent</a>
         <span class="muted">Page {{ page }} / {{ pages }}</span>
-        <a class="btn {{ page >= pages ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page + 1 }}">Suivant →</a>
+        <a class="btn {{ page >= pages ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page + 1 }}{{ qs ? '&' ~ qs : '' }}">Suivant →</a>
     </div>
     {% endif %}
 </div>

@@ -4,19 +4,75 @@
 
 {% block head %}
 <style nonce="{{ csp_nonce }}">
-    .actions { display: flex; gap: 0.75rem; margin-top: 1rem; align-items: center; }
+    main.container { max-width: 900px; }
+    .profil { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
+    .avatar { width: 96px; height: 96px; border-radius: 50%; background: var(--kraft); border: 3px solid var(--kraft-dark); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 800; color: var(--espresso); overflow: hidden; flex-shrink: 0; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .profil h1 { margin: 0 0 .3rem; }
+    .infos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin-top: 1.2rem; }
+    .info { background: var(--kraft); border-radius: 12px; padding: .7rem 1rem; }
+    .info small { display: block; color: var(--muted); font-weight: 700; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; }
+    .chips { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .3rem; }
+    .chip { background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: .15rem .8rem; font-size: .85rem; font-weight: 700; }
+
+    .actions { display: flex; gap: 0.75rem; margin-top: 1.2rem; align-items: center; flex-wrap: wrap; }
     .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; }
     .btn.danger { background: #c0392b; }
     .btn:hover { text-decoration: none; opacity: 0.9; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: .8rem; }
+    th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+    .num { text-align: right; }
+    tbody tr { position: relative; }
+    tbody tr:hover { background: var(--kraft); }
+    td a.row-link { color: var(--text); font-weight: 700; }
+    td a.row-link::after { content: ""; position: absolute; inset: 0; }
+
+    .badge { display: inline-block; padding: .15rem .7rem; border-radius: 999px; font-size: .75rem; font-weight: 800; }
+    .badge.ok { background: rgba(129,178,154,.3); color: var(--sage-dark); }
+    .badge.no { background: rgba(242,204,143,.5); color: var(--espresso); }
+
+    /* Popup sans JavaScript : ouvert quand l'URL finit par #cmd-ID */
+    .modal { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(62,39,35,.6); align-items: center; justify-content: center; padding: 1rem; }
+    .modal:target { display: flex; }
+    .modal-bg { position: absolute; inset: 0; }
+    .modal-box { position: relative; background: var(--panel); border: 2px solid var(--border); border-radius: 20px; padding: 1.6rem; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
+    .modal-close { position: absolute; top: .8rem; right: .8rem; width: 32px; height: 32px; border-radius: 50%; background: var(--kraft); color: var(--espresso); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+    .modal-close:hover { text-decoration: none; background: var(--border); }
+    .modal h2 { margin: 0 0 .2rem; }
+    .ligne { display: flex; justify-content: space-between; padding: .4rem 0; border-bottom: 1px dashed var(--border); font-size: .9rem; }
+    .recap { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 1rem 0; }
+    .total { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; padding-top: .8rem; }
 </style>
 {% endblock %}
 
 {% block body %}
 <div class="card">
-    <h1>{{ client.nom }}</h1>
-    <p class="muted">{{ client.email }} · rôle : {{ client.role }}</p>
-    {% if client.telephone %}<p>Téléphone : {{ client.telephone }}</p>{% endif %}
-    {% if client.adresse %}<p>Adresse : {{ client.adresse }}</p>{% endif %}
+    <div class="profil">
+        <div class="avatar">
+            {% if client.image is defined and client.image %}
+                <img src="{{ base_url }}images/clients/{{ client.image }}" alt="{{ client.nom }}">
+            {% else %}
+                {{ client.nom|slice(0, 1)|upper }}
+            {% endif %}
+        </div>
+        <div>
+            <h1>{{ client.nom }}</h1>
+            <span class="muted">Compte client · rôle : {{ client.role }}</span>
+        </div>
+    </div>
+
+    <div class="infos">
+        <div class="info"><small>Téléphone</small>{{ client.telephone ?: '—' }}</div>
+        <div class="info"><small>E-mail</small>{{ client.email }}</div>
+        <div class="info"><small>Adresse</small>{{ client.adresse ?: '—' }}</div>
+        <div class="info"><small>Modes de paiement</small>
+            {% if modes %}
+                <div class="chips">{% for m in modes %}<span class="chip">{{ m }}</span>{% endfor %}</div>
+            {% else %}—{% endif %}
+        </div>
+    </div>
 
     <div class="actions">
         <a href="{{ base_url }}clients">← Retour aux clients</a>
@@ -24,4 +80,60 @@
         <a class="btn danger" href="{{ base_url }}clients/{{ client.id }}/supprimer">Supprimer</a>
     </div>
 </div>
+
+<div class="card">
+    <h2>Historique des commandes</h2>
+    <p class="muted">Cliquez sur une commande pour voir son détail.</p>
+
+    <table>
+        <thead>
+            <tr><th>N°</th><th>Date</th><th>Mode de paiement</th><th>Paiement</th><th>Livraison</th><th class="num">Total</th></tr>
+        </thead>
+        <tbody>
+        {% for c in commandes %}
+            <tr>
+                <td><a class="row-link" href="#cmd-{{ c.id }}">#{{ c.id }}</a></td>
+                <td>{{ c.created_at ? c.created_at|slice(0, 10) : '—' }}</td>
+                <td>{{ c.mode_paiement ?: '—' }}</td>
+                <td><span class="badge {{ c.paye ? 'ok' : 'no' }}">{{ c.paye ? 'Payé' : 'Non payé' }}</span></td>
+                <td><span class="badge {{ c.livre ? 'ok' : 'no' }}">{{ c.livre ? 'Livré' : 'Non livré' }}</span></td>
+                <td class="num">{{ c.total|number_format(2, ',', ' ') }} €</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6" class="muted">Ce client n'a pas encore passé de commande.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{# Une popup par commande #}
+{% for c in commandes %}
+<div class="modal" id="cmd-{{ c.id }}">
+    <a class="modal-bg" href="#" aria-label="Fermer"></a>
+    <div class="modal-box">
+        <a class="modal-close" href="#" aria-label="Fermer">✕</a>
+        <h2>Commande #{{ c.id }}</h2>
+        <p class="muted">{{ c.created_at ?: '' }}</p>
+
+        <div class="recap">
+            <div class="info"><small>Mode de paiement</small>{{ c.mode_paiement ?: '—' }}</div>
+            <div class="info"><small>Statut</small>{{ c.statut ?: '—' }}</div>
+            <div class="info"><small>Paiement</small><span class="badge {{ c.paye ? 'ok' : 'no' }}">{{ c.paye ? 'Payé' : 'Non payé' }}</span></div>
+            <div class="info"><small>Livraison</small><span class="badge {{ c.livre ? 'ok' : 'no' }}">{{ c.livre ? 'Livré' : 'Non livré' }}</span></div>
+        </div>
+
+        <h3>Articles</h3>
+        {% for l in lignes[c.id]|default([]) %}
+            <div class="ligne">
+                <span>{{ l.quantite }} × {{ l.nom }}</span>
+                <span>{{ (l.quantite * l.prix)|number_format(2, ',', ' ') }} €</span>
+            </div>
+        {% else %}
+            <p class="muted">Aucun article enregistré.</p>
+        {% endfor %}
+
+        <div class="total"><span>Total</span><span>{{ c.total|number_format(2, ',', ' ') }} €</span></div>
+    </div>
+</div>
+{% endfor %}
 {% endblock %}

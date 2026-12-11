@@ -51,14 +51,26 @@ class ClientAdminController
             return;
         }
 
-        $page = (int) ($this->app->request()->query['page'] ?? 1);
-        $liste = $this->clients->lister($page);
+        $q = $this->app->request()->query;
+        $filtres = [
+            'nom' => trim((string) ($q['nom'] ?? '')),
+            'date_debut' => (string) ($q['date_debut'] ?? ''),
+            'date_fin' => (string) ($q['date_fin'] ?? ''),
+            'prix_min' => (string) ($q['prix_min'] ?? ''),
+            'prix_max' => (string) ($q['prix_max'] ?? ''),
+        ];
+
+        $liste = $this->clients->listerFiltres($filtres, (int) ($q['page'] ?? 1));
 
         $this->render('clients/admin/index', [
             'clients' => $liste['items'],
             'page' => $liste['page'],
             'pages' => $liste['pages'],
             'total' => $liste['total'],
+            'filtres' => $filtres,
+            'qs' => http_build_query(array_filter($filtres, static function ($v) {
+                return $v !== '';
+            })),
         ]);
     }
 
@@ -77,7 +89,12 @@ class ClientAdminController
             return;
         }
 
-        $this->render('clients/admin/show', ['client' => $client]);
+        $this->render('clients/admin/show', [
+            'client' => $client,
+            'commandes' => $this->clients->commandesDuClient((int) $id),
+            'modes' => $this->clients->modesPaiementDuClient((int) $id),
+            'lignes' => $this->clients->lignesDesCommandes((int) $id),
+        ]);
     }
 
     public function nouveau(): void
