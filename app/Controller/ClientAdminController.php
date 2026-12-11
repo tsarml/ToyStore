@@ -210,6 +210,37 @@ class ClientAdminController
         ]);
     }
 
+    public function corbeille(): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $this->render('clients/admin/corbeille', [
+            'clients' => $this->clients->listerSupprimes(),
+        ]);
+    }
+
+    public function supprimerDefinitivement($id): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf()) {
+            return;
+        }
+
+        if ((int) $id === (int) $this->session->get('client_id')) {
+            $this->app->halt(403, 'Vous ne pouvez pas supprimer votre propre compte.');
+            return;
+        }
+
+        if (!$this->clients->supprimerDefinitivement((int) $id)) {
+            $this->app->halt(409, 'Suppression définitive impossible : ce client possède encore des paniers.');
+            return;
+        }
+
+        $this->redirect('clients/corbeille');
+    }
+
+
     private function raisonBlocage(int $id): ?string
     {
         if ($id === (int) $this->session->get('client_id')) {

@@ -14,7 +14,8 @@
 {% block body %}
 <div class="card">
     <h1>{{ titre }}</h1>
-    <form method="post" action="{{ base_url }}{{ action }}">
+   <form method="post" action="{{ base_url }}{{ action }}"
+      onsubmit="const bouton = this.querySelector('button[type=submit]'); bouton.disabled = true; bouton.textContent = 'Enregistrement en cours...';">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
         <label for="nom">Nom</label>

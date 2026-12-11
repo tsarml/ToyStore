@@ -22,7 +22,7 @@ class CategorieService
         $parPage = max(1, $parPage);
 
         $total = (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM categories'
+            'SELECT COUNT(*) FROM categories WHERE deleted_at IS NULL'
         );
 
         $pages = max(1, (int) ceil($total / $parPage));
@@ -31,8 +31,9 @@ class CategorieService
 
         $items = $this->db->fetchAll(
             'SELECT c.id, c.nom,
-                    (SELECT COUNT(*) FROM jouets j WHERE j.categorie_id = c.id) AS nombre_jouets
+                    (SELECT COUNT(*) FROM jouets j WHERE j.categorie_id = c.id AND j.deleted_at IS NULL) AS nombre_jouets
              FROM categories c
+             WHERE c.deleted_at IS NULL
              ORDER BY c.nom
              LIMIT ' . $parPage . ' OFFSET ' . $offset
         );
@@ -49,9 +50,9 @@ class CategorieService
     {
         $categorie = $this->db->fetchRow(
             'SELECT c.id, c.nom,
-                    (SELECT COUNT(*) FROM jouets j WHERE j.categorie_id = c.id) AS nombre_jouets
+                    (SELECT COUNT(*) FROM jouets j WHERE j.categorie_id = c.id AND j.deleted_at IS NULL) AS nombre_jouets
              FROM categories c
-             WHERE c.id = ?',
+             WHERE c.id = ? AND c.deleted_at IS NULL',
             [$id]
         );
 
@@ -102,13 +103,39 @@ class CategorieService
             return false;
         }
 
-        return $this->db->delete('categories', 'id = ?', [$id]) > 0;
+        return $this->db->update('categories', ['deleted_at' => date('Y-m-d H:i:s')], 'id = ? AND deleted_at IS NULL', [$id]) > 0;
+    }
+
+    public function listerSupprimees(): array
+    {
+        return $this->db->fetchAll(
+            'SELECT id, nom, deleted_at FROM categories
+             WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+        );
+    }
+
+    public function supprimerDefinitivement(int $id): bool
+    {
+        $jouetsLies = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM jouets WHERE categorie_id = ?',
+            [$id]
+        );
+
+        if ($jouetsLies > 0) {
+            return false;
+        }
+
+        return $this->db->delete(
+            'categories',
+            'id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        ) > 0;
     }
 
     public function contientDesJouets(int $id): bool
     {
         return (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM jouets WHERE categorie_id = ?',
+            'SELECT COUNT(*) FROM jouets WHERE categorie_id = ? AND deleted_at IS NULL',
             [$id]
         ) > 0;
     }

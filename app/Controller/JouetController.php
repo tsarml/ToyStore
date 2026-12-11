@@ -218,6 +218,28 @@ class JouetController
         $this->redirect('jouets');
     }
 
+    public function corbeille(): void
+    {
+        if (!$this->exigerAdmin()) return;
+
+        $this->render('jouets/corbeille', [
+            'jouets' => $this->jouets->listerSupprimes(),
+        ]);
+    }
+
+    public function supprimerDefinitivement($id): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf()) return;
+
+        if (!$this->jouets->supprimerDefinitivement((int) $id)) {
+            $this->app->halt(409, 'Suppression définitive impossible : ce jouet est encore lié à un panier ou à une commande.');
+            return;
+        }
+
+        $this->redirect('jouets/corbeille');
+    }
+
+
     private function formulaire(
         array $jouet,
         array $errors,

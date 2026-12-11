@@ -1,0 +1,33 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Corbeille des catégories — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Corbeille des catégories</h1>
+    <p><a href="{{ base_url }}categories">Retour aux catégories</a></p>
+
+    {% if categories is empty %}
+        <p>Aucune catégorie supprimée.</p>
+    {% else %}
+        <table>
+            <thead><tr><th>Catégorie</th><th>Supprimée le</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for categorie in categories %}
+                <tr>
+                    <td>{{ categorie.nom }}</td>
+                    <td>{{ categorie.deleted_at }}</td>
+                    <td>
+                        <form method="post" action="{{ base_url }}categories/{{ categorie.id }}/supprimer-definitivement">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit">Supprimer définitivement</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <p class="muted">La suppression définitive est bloquée tant que des jouets sont encore liés à une catégorie.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -169,6 +169,28 @@ class CategorieController
         $this->redirect('categories');
     }
 
+    public function corbeille(): void
+    {
+        if (!$this->exigerAdmin()) return;
+
+        $this->render('categories/corbeille', [
+            'categories' => $this->categories->listerSupprimees(),
+        ]);
+    }
+
+    public function supprimerDefinitivement($id): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf()) return;
+
+        if (!$this->categories->supprimerDefinitivement((int) $id)) {
+            $this->app->halt(409, 'Suppression définitive impossible : des jouets sont encore liés à cette catégorie.');
+            return;
+        }
+
+        $this->redirect('categories/corbeille');
+    }
+
+
     private function formulaire(
         array $categorie,
         array $errors,

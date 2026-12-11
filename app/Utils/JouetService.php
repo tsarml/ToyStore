@@ -16,18 +16,18 @@ class JouetService
 
     // Tranches d'âge du filtre : clé dans l'URL => [âge minimum, âge maximum]
     public const TRANCHES_AGE = [
-        '0-2'  => [0, 2],
-        '3-5'  => [3, 5],
-        '6-8'  => [6, 8],
+        '0-2' => [0, 2],
+        '3-5' => [3, 5],
+        '6-8' => [6, 8],
         '9-12' => [9, 12],
-        '13+'  => [13, 200],
+        '13+' => [13, 200],
     ];
 
     // Liste blanche : clé autorisée dans l'URL => vraie colonne SQL
     public const TRIS = [
-        'nom'       => 'j.nom',
-        'prix'      => 'j.prix',
-        'stock'     => 'j.stock',
+        'nom' => 'j.nom',
+        'prix' => 'j.prix',
+        'stock' => 'j.stock',
         'categorie' => 'c.nom',
     ];
 
@@ -109,19 +109,25 @@ class JouetService
         [$where, $params] = $this->construireWhere($filtres);
 
         $parPage = max(1, $parPage);
-        $total = (int) $this->db->fetchField('SELECT COUNT(*) FROM jouets j ' . $where, $params);
+
+        $where .= ($where === '' ? 'WHERE ' : ' AND ') . 'j.deleted_at IS NULL';
+
+        $total = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM jouets j ' . $where,
+            $params
+        );
+
         $pages = max(1, (int) ceil($total / $parPage));
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * $parPage;
 
-        // LIMIT / OFFSET : entiers déjà castés, donc sans risque d'injection
         $items = $this->db->fetchAll(
             'SELECT j.id, j.nom, j.prix, j.stock, c.nom AS categorie
-             FROM jouets j
-             LEFT JOIN categories c ON c.id = j.categorie_id
-             ' . $where . '
-             ORDER BY ' . self::TRIS[$tri] . ' ' . $ordre . ', j.id
-             LIMIT ' . (int) $parPage . ' OFFSET ' . (int) $offset,
+     FROM jouets j
+     LEFT JOIN categories c ON c.id = j.categorie_id AND c.deleted_at IS NULL
+     ' . $where . '
+     ORDER BY ' . self::TRIS[$tri] . ' ' . $ordre . ', j.id
+     LIMIT ' . (int) $parPage . ' OFFSET ' . (int) $offset,
             $params
         );
 
@@ -158,7 +164,8 @@ class JouetService
         return $this->db->fetchAll(
             'SELECT j.id, j.nom, j.description, j.prix, j.stock, j.image, c.nom AS categorie
              FROM jouets j
-             LEFT JOIN categories c ON c.id = j.categorie_id
+             LEFT JOIN categories c ON c.id = j.categorie_id AND c.deleted_at IS NULL
+             WHERE j.deleted_at IS NULL
              ORDER BY j.id DESC
              LIMIT ' . max(1, $limite)
         );
@@ -173,8 +180,8 @@ class JouetService
             'SELECT j.id, j.nom, j.reference, j.description, j.prix, j.stock, j.image,
                     j.categorie_id, c.nom AS categorie
              FROM jouets j
-             LEFT JOIN categories c ON c.id = j.categorie_id
-             WHERE j.id = ?',
+             LEFT JOIN categories c ON c.id = j.categorie_id AND c.deleted_at IS NULL
+             WHERE j.id = ? AND j.deleted_at IS NULL',
             [$id]
         );
 
@@ -200,7 +207,7 @@ class JouetService
      */
     public function categories(): array
     {
-        $rows = $this->db->fetchAll('SELECT id, nom FROM categories ORDER BY nom');
+        $rows = $this->db->fetchAll('SELECT id, nom FROM categories WHERE deleted_at IS NULL ORDER BY nom');
         $out = [];
         foreach ($rows as $row) {
             $out[] = ['id' => (int) $row['id'], 'nom' => (string) $row['nom']];
@@ -275,8 +282,37 @@ class JouetService
         if ($this->estDansUnPanier($id)) {
             return false;
         }
-        $this->db->delete('jouets', 'id = ?', [$id]);
-        return true;
+        return $this->db->update('jouets', ['deleted_at' => date('Y-m-d H:i:s')], 'id = ? AND deleted_at IS NULL', [$id]) > 0;
+    }
+
+    public function listerSupprimes(): array
+    {
+        return $this->db->fetchAll(
+            'SELECT id, nom, reference, deleted_at FROM jouets
+             WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+        );
+    }
+
+    public function supprimerDefinitivement(int $id): bool
+    {
+        if ($this->estDansUnPanier($id)) {
+            return false;
+        }
+
+        $dansCommande = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM detail_commande WHERE jouet_id = ?',
+            [$id]
+        ) > 0;
+
+        if ($dansCommande) {
+            return false;
+        }
+
+        return $this->db->delete(
+            'jouets',
+            'id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        ) > 0;
     }
 
     public function estDansUnPanier(int $id): bool
@@ -289,7 +325,7 @@ class JouetService
 
     private function categorieExiste(int $id): bool
     {
-        return (int) $this->db->fetchField('SELECT COUNT(*) FROM categories WHERE id = ?', [$id]) > 0;
+        return (int) $this->db->fetchField('SELECT COUNT(*) FROM categories WHERE id = ? AND deleted_at IS NULL', [$id]) > 0;
     }
 
     /**

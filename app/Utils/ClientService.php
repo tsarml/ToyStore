@@ -8,10 +8,10 @@ use flight\database\SimplePdo;
 
 class ClientService
 {
-   
+
     public const PAR_PAGE = 8;
 
-     public const ROLES = ['client', 'admin'];
+    public const ROLES = ['client', 'admin'];
 
     private $db;
 
@@ -42,6 +42,12 @@ class ClientService
 
         if ($telephone !== '' && preg_match('/^[0-9+\s().-]{6,20}$/', $telephone) !== 1) {
             $errors['telephone'] = 'Numéro de téléphone invalide.';
+        }
+
+        $adresse = trim((string) ($data['adresse'] ?? ''));
+
+        if (mb_strlen($adresse) > 255) {
+            $errors['adresse'] = "L'adresse ne doit pas dépasser 255 caractères.";
         }
 
         $mdp = (string) ($data['mot_de_passe'] ?? '');
@@ -80,7 +86,7 @@ class ClientService
     public function authentifier(string $email, string $motDePasse): ?array
     {
         $client = $this->db->fetchRow(
-            'SELECT id, nom, email, role, mot_de_passe_hash FROM clients WHERE email = ?',
+            'SELECT id, nom, email, role, mot_de_passe_hash FROM clients WHERE email = ? AND deleted_at IS NULL',
             [strtolower(trim($email))]
         );
 
@@ -103,7 +109,7 @@ class ClientService
     public function trouver(int $id): ?array
     {
         $client = $this->db->fetchRow(
-            'SELECT id, nom, email, telephone, adresse, role FROM clients WHERE id = ?',
+            'SELECT id, nom, email, telephone, adresse, role FROM clients WHERE id = ? AND deleted_at IS NULL',
             [$id]
         );
 
@@ -126,7 +132,7 @@ class ClientService
         $parPage = max(1, $parPage);
 
         $total = (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM clients'
+            'SELECT COUNT(*) FROM clients WHERE deleted_at IS NULL'
         );
 
         $pages = max(1, (int) ceil($total / $parPage));
@@ -136,6 +142,7 @@ class ClientService
         $items = $this->db->fetchAll(
             'SELECT id, nom, email, telephone, adresse, role
              FROM clients
+             WHERE deleted_at IS NULL
              ORDER BY nom, id
              LIMIT ' . $parPage . ' OFFSET ' . $offset
         );
@@ -230,7 +237,28 @@ class ClientService
             return false;
         }
 
-        return $this->db->delete('clients', 'id = ?', [$id]) > 0;
+        return $this->db->update('clients', ['deleted_at' => date('Y-m-d H:i:s')], 'id = ? AND deleted_at IS NULL', [$id]) > 0;
+    }
+
+    public function listerSupprimes(): array
+    {
+        return $this->db->fetchAll(
+            'SELECT id, nom, email, deleted_at FROM clients
+             WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+        );
+    }
+
+    public function supprimerDefinitivement(int $id): bool
+    {
+        if ($this->aDesPaniers($id)) {
+            return false;
+        }
+
+        return $this->db->delete(
+            'clients',
+            'id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        ) > 0;
     }
 
     public function aDesPaniers(int $id): bool

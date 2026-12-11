@@ -212,11 +212,10 @@ compte d'un autre utilisateur.
 ## Étape 8 : Maquettes et retours visuels
 
 - [x] Croquis ou maquettes des écrans principaux ajoutés au dépôt
-- [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
+- [x] Messages de succès et d'erreur présents
+- [x] État « liste vide » présent
 - [ ] Indicateur de chargement ou retour après une action
 
-**Décisions de design prises (couleurs, polices, composants) :** …
 **Décisions de design prises (couleurs, polices, composants) :**
 - Thème chaleureux « boutique de jouets », construit sur la palette
   suggérée : fond crème #F5E9D5, cartes et bordures en kraft #D8B98C,

@@ -17,10 +17,10 @@
         <p class="error">Ce jouet est présent dans au moins un panier : il ne peut pas être supprimé.</p>
         <p><a href="{{ base_url }}jouets/{{ jouet.id }}">← Retour au jouet</a></p>
     {% else %}
-        <p>Cette action est définitive.</p>
+        <p>Le jouet sera déplacé dans la corbeille. Il ne sera plus visible dans le catalogue.</p>
         <form method="post" action="{{ base_url }}jouets/{{ jouet.id }}/supprimer" class="actions">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit">Oui, supprimer</button>
+            <button type="submit">Déplacer dans la corbeille</button>
             <a href="{{ base_url }}jouets/{{ jouet.id }}">Annuler</a>
         </form>
     {% endif %}

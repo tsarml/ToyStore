@@ -39,6 +39,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/jouets/@id:[0-9]+', [JouetController::class, 'show']);
         $router->get('/jouets/suggestions', [JouetController::class, 'suggestions']);
         // Administration des jouets
+        $router->get('/jouets/corbeille', [JouetController::class, 'corbeille']);
+        $router->post('/jouets/@id:[0-9]+/supprimer-definitivement', [JouetController::class, 'supprimerDefinitivement']);
         $router->get('/jouets/nouveau', [JouetController::class, 'nouveau']);
         $router->post('/jouets', [JouetController::class, 'creer']);
 
@@ -72,6 +74,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/categories', [CategorieController::class, 'index']);
 
         // Administration des catégories
+        $router->get('/categories/corbeille', [CategorieController::class, 'corbeille']);
+        $router->post('/categories/@id:[0-9]+/supprimer-definitivement', [CategorieController::class, 'supprimerDefinitivement']);
         $router->get('/categories/nouveau', [CategorieController::class, 'nouveau']);
         $router->post('/categories', [CategorieController::class, 'creer']);
 
@@ -90,6 +94,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/compte', [ClientController::class, 'compte']);
 
         // Administration des clients
+        $router->get('/clients/corbeille', [ClientAdminController::class, 'corbeille']);
+        $router->post('/clients/@id:[0-9]+/supprimer-definitivement', [ClientAdminController::class, 'supprimerDefinitivement']);
         $router->get('/clients', [ClientAdminController::class, 'index']);
         $router->get('/clients/nouveau', [ClientAdminController::class, 'nouveau']);
         $router->post('/clients', [ClientAdminController::class, 'creer']);
