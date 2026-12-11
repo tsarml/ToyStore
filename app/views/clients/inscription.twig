@@ -6,7 +6,8 @@
     <h1>Créer un compte</h1>
     <p class="muted">Rejoignez la famille ToyStore en quelques instants.</p>
 
-    <form method="post" action="{{ base_url }}inscription">
+  <form id="form-inscription" method="post" action="{{ base_url }}inscription"
+      onsubmit="const bouton = this.querySelector('button[type=submit]'); bouton.disabled = true; bouton.textContent = 'Inscription en cours...';">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
         <label for="nom">Nom</label>
@@ -34,6 +35,10 @@
         <textarea id="adresse" name="adresse" autocomplete="street-address"
                   rows="2">{{ old.adresse|default('') }}</textarea>
 
+        {% if errors.adresse is defined %}
+            <div class="error">{{ errors.adresse }}</div>
+        {% endif %}
+
         <label for="mot_de_passe">Mot de passe (8 caractères minimum)</label>
         <input id="mot_de_passe" name="mot_de_passe" type="password"
                autocomplete="new-password" minlength="8" required>
@@ -54,4 +59,5 @@
     <p class="auth-foot">
         Déjà un compte ? <a href="{{ base_url }}connexion">Se connecter</a>
     </p>
+
 {% endblock %}

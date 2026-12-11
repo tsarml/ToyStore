@@ -16,12 +16,12 @@
 
         <a href="{{ base_url }}categories">Retour aux catégories</a>
     {% else %}
-        <p>Voulez-vous vraiment supprimer cette catégorie ?</p>
+        <p>Voulez-vous déplacer cette catégorie dans la corbeille ? Elle ne sera plus disponible dans le catalogue.</p>
 
         <form method="POST" action="{{ base_url }}categories/{{ categorie.id }}/supprimer">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-            <button type="submit">Confirmer la suppression</button>
+            <button type="submit">Déplacer dans la corbeille</button>
             <a href="{{ base_url }}categories">Annuler</a>
         </form>
     {% endif %}

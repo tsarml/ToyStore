@@ -79,8 +79,14 @@
     <input type="hidden" name="sort" value="{{ tri }}">
     <input type="hidden" name="dir" value="{{ ordre }}">
 
-    <aside class="panneau" id="panneau">
+    {% if is_admin %}
+        <p>
+            <a class="btn" href="{{ base_url }}jouets/nouveau">+ Ajouter un jouet</a>
+            <a href="{{ base_url }}jouets/corbeille">Corbeille</a>
+        </p>
+    {% endif %}
 
+    <aside class="panneau" id="panneau">
         <div class="panneau-haut">
             <span class="panneau-titre">Filtres</span>
             <button type="button" class="replier" id="replier" aria-label="Replier ou déplier le panneau">‹</button>

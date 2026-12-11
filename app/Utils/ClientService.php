@@ -12,9 +12,9 @@ use flight\database\SimplePdo;
  */
 class ClientService
 {
-    /** Statuts considérés comme "non payé" / "livré" : à adapter aux valeurs de ton binôme */
-    private const STATUTS_NON_PAYES = ['en_attente', 'annulee', 'annulée', 'impayee', 'impayée'];
-    private const STATUTS_LIVRES = ['livree', 'livrée', 'livre', 'livré'];
+    /** Statuts de commande : « payé » = validée ou livrée, « livré » = livrée */
+    private const STATUTS_NON_PAYES = ['draft', 'cancelled'];
+    private const STATUTS_LIVRES = ['delivered'];
 
     /** @var SimplePdo */
     private $db;
@@ -47,6 +47,12 @@ class ClientService
         $telephone = trim((string) ($data['telephone'] ?? ''));
         if ($telephone !== '' && preg_match('/^[0-9+\s().-]{6,20}$/', $telephone) !== 1) {
             $errors['telephone'] = 'Numéro de téléphone invalide.';
+        }
+
+        $adresse = trim((string) ($data['adresse'] ?? ''));
+
+        if (mb_strlen($adresse) > 255) {
+            $errors['adresse'] = "L'adresse ne doit pas dépasser 255 caractères.";
         }
 
         $mdp = (string) ($data['mot_de_passe'] ?? '');
@@ -95,7 +101,7 @@ class ClientService
     public function authentifier(string $email, string $motDePasse): ?array
     {
         $client = $this->db->fetchRow(
-            'SELECT id, nom, email, role, mot_de_passe_hash FROM clients WHERE email = ?',
+            'SELECT id, nom, email, role, mot_de_passe_hash FROM clients WHERE email = ? AND deleted_at IS NULL',
             [strtolower(trim($email))]
         );
 
@@ -122,7 +128,7 @@ class ClientService
     public function trouver(int $id): ?array
     {
         $client = $this->db->fetchRow(
-            'SELECT id, nom, email, telephone, adresse, role FROM clients WHERE id = ?',
+            'SELECT id, nom, email, telephone, adresse, role FROM clients WHERE id = ? AND deleted_at IS NULL',
             [$id]
         );
 
@@ -145,6 +151,8 @@ class ClientService
 
     /**
      * Liste filtrée : nom, période d'achat, total dépensé.
+     * Les clients dans la corbeille (deleted_at) sont exclus.
+     * Le total dépensé ne compte que les commandes validées ou livrées (entièrement payées).
      *
      * @param array<string,string> $f nom, date_debut, date_fin, prix_min, prix_max
      * @return array{items: array<int,array<string,mixed>>, page: int, pages: int, total: int}
@@ -152,7 +160,7 @@ class ClientService
     public function listerFiltres(array $f, int $page, int $parPage = self::PAR_PAGE): array
     {
         $params = [];
-        $onDates = '';
+        $onDates = " AND co.statut IN ('validated', 'delivered')";
         $having = [];
         $dateUtilisee = false;
 
@@ -168,8 +176,8 @@ class ClientService
             $dateUtilisee = true;
         }
 
-        // Filtre nom
-        $where = "cl.role = 'client'";
+        // Seulement les vrais clients, hors corbeille + filtre nom
+        $where = "cl.role = 'client' AND cl.deleted_at IS NULL";
         if (($f['nom'] ?? '') !== '') {
             $where .= ' AND cl.nom LIKE ?';
             $params[] = '%' . $f['nom'] . '%';
@@ -260,19 +268,20 @@ class ClientService
 
     /**
      * Lignes (jouets) de chaque commande du client, groupées par id de commande.
+     * Le prix est celui copié dans la commande (prix_unitaire), pas le prix actuel du jouet.
      *
      * @return array<int,array<int,array<string,mixed>>>
      */
     public function lignesDesCommandes(int $clientId): array
     {
         $rows = $this->db->fetchAll(
-            'SELECT co.id AS commande_id, j.nom, j.prix, dp.quantite
-             FROM commandes co
+            'SELECT dc.commande_id, j.nom, dc.prix_unitaire AS prix, dc.quantite
+             FROM detail_commande dc
+             JOIN commandes co ON co.id = dc.commande_id
              JOIN paniers p ON p.id = co.panier_id
-             JOIN detail_panier dp ON dp.panier_id = p.id
-             JOIN jouets j ON j.id = dp.jouet_id
+             JOIN jouets j ON j.id = dc.jouet_id
              WHERE p.client_id = ?
-             ORDER BY co.id, j.nom',
+             ORDER BY dc.commande_id, j.nom',
             [$clientId]
         );
 
@@ -285,19 +294,21 @@ class ClientService
     }
 
     /**
+     * Liste simple paginée (sans filtres), hors corbeille.
+     *
      * @return array{items: array<int,array<string,mixed>>, page: int, pages: int, total: int}
      */
     public function lister(int $page, int $parPage = self::PAR_PAGE): array
     {
         $parPage = max(1, $parPage);
-        $total = (int) $this->db->fetchField('SELECT COUNT(*) FROM clients');
+        $total = (int) $this->db->fetchField('SELECT COUNT(*) FROM clients WHERE deleted_at IS NULL');
         $pages = max(1, (int) ceil($total / $parPage));
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * $parPage;
 
         // LIMIT / OFFSET : entiers déjà castés, donc sans risque d'injection
         $rows = $this->db->fetchAll(
-            'SELECT id, nom, email, telephone, role FROM clients ORDER BY nom, id LIMIT '
+            'SELECT id, nom, email, telephone, role FROM clients WHERE deleted_at IS NULL ORDER BY nom, id LIMIT '
                 . (int) $parPage . ' OFFSET ' . (int) $offset
         );
 
@@ -400,15 +411,50 @@ class ClientService
     }
 
     /**
-     * Supprime le client. Retourne false s'il a des paniers.
+     * Met le client dans la corbeille (suppression logique).
+     * Retourne false s'il a des paniers.
      */
     public function supprimer(int $id): bool
     {
         if ($this->aDesPaniers($id)) {
             return false;
         }
-        $this->db->delete('clients', 'id = ?', [$id]);
-        return true;
+
+        return $this->db->update('clients', ['deleted_at' => date('Y-m-d H:i:s')], 'id = ? AND deleted_at IS NULL', [$id]) > 0;
+    }
+
+    /**
+     * @return array<int,array<string,mixed>>
+     */
+    public function listerSupprimes(): array
+    {
+        return $this->db->fetchAll(
+            'SELECT id, nom, email, deleted_at FROM clients
+             WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+        );
+    }
+
+    public function restaurer(int $id): bool
+    {
+        return $this->db->update(
+            'clients',
+            ['deleted_at' => null],
+            'id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        ) > 0;
+    }
+
+    public function supprimerDefinitivement(int $id): bool
+    {
+        if ($this->aDesPaniers($id)) {
+            return false;
+        }
+
+        return $this->db->delete(
+            'clients',
+            'id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        ) > 0;
     }
 
     public function aDesPaniers(int $id): bool

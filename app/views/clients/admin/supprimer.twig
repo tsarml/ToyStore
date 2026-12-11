@@ -17,10 +17,10 @@
         <p class="error">{{ raison }}</p>
         <p><a href="{{ base_url }}clients/{{ client.id }}">← Retour au client</a></p>
     {% else %}
-        <p>Le compte {{ client.email }} sera supprimé définitivement.</p>
+        <p>Le compte {{ client.email }} sera déplacé dans la corbeille et ne pourra plus se connecter.</p>
         <form method="post" action="{{ base_url }}clients/{{ client.id }}/supprimer" class="actions">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit">Oui, supprimer</button>
+            <button type="submit">Déplacer dans la corbeille</button>
             <a href="{{ base_url }}clients/{{ client.id }}">Annuler</a>
         </form>
     {% endif %}

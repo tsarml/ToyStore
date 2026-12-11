@@ -35,16 +35,16 @@
         <div><label for="date_fin">au</label>
             <input id="date_fin" name="date_fin" type="date" value="{{ filtres.date_fin }}"></div>
         <div><label for="prix_min">Dépensé min (Ar)</label>
-            <input id="prix_min" name="prix_min" type="number" step="0.01" min="0" value="{{ filtres.prix_min }}"></div>
+            <input id="prix_min" name="prix_min" type="number" step="100" min="0" value="{{ filtres.prix_min }}"></div>
         <div><label for="prix_max">Dépensé max (Ar)</label>
-            <input id="prix_max" name="prix_max" type="number" step="0.01" min="0" value="{{ filtres.prix_max }}"></div>
+            <input id="prix_max" name="prix_max" type="number" step="100" min="0" value="{{ filtres.prix_max }}"></div>
         <div>
             <button type="submit" class="btn">Filtrer</button>
             <a href="{{ base_url }}clients">Réinitialiser</a>
         </div>
     </form>
 
-    <p><a class="btn" href="{{ base_url }}clients/nouveau">Ajouter un client</a></p>
+    <p><a class="btn" href="{{ base_url }}clients/nouveau">Ajouter un client</a> <a href="{{ base_url }}clients/corbeille">Corbeille</a></p>
 
     <table>
         <thead>
@@ -60,7 +60,7 @@
                 <td>{{ c.email }}</td>
                 <td>{{ c.telephone }}</td>
                 <td class="num">{{ c.nb_commandes }}</td>
-                <td class="num">{{ c.total_depense|number_format(2, ',', ' ') }} Ar</td>
+                <td class="num">{{ c.total_depense|number_format(0, ',', ' ') }} Ar</td>
                 <td>{{ c.derniere_commande ? c.derniere_commande|slice(0, 10) : '—' }}</td>
             </tr>
         {% else %}

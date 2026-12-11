@@ -53,7 +53,7 @@ class PanierService
             $panierId = $this->obtenirOuCreer($clientId);
 
             $jouet = $db->fetchRow(
-                'SELECT id, stock FROM jouets WHERE id = ?',
+                'SELECT id, stock FROM jouets WHERE id = ? AND deleted_at IS NULL',
                 [$jouetId]
             );
 
@@ -117,7 +117,7 @@ class PanierService
         $detail = $this->db->fetchRow(
             'SELECT dp.id, j.stock
              FROM detail_panier dp
-             JOIN jouets j ON j.id = dp.jouet_id
+             JOIN jouets j ON j.id = dp.jouet_id AND j.deleted_at IS NULL
              WHERE dp.panier_id = ? AND dp.jouet_id = ?',
             [(int) $panier['id'], $jouetId]
         );
@@ -182,7 +182,7 @@ class PanierService
                     j.nom, j.prix, j.stock, j.image,
                     (dp.quantite * j.prix) AS sous_total
              FROM detail_panier dp
-             JOIN jouets j ON j.id = dp.jouet_id
+             JOIN jouets j ON j.id = dp.jouet_id AND j.deleted_at IS NULL
              WHERE dp.panier_id = ?
              ORDER BY j.nom',
             [(int) $panier['id']]
@@ -208,7 +208,7 @@ class PanierService
         return (float) $this->db->fetchField(
             'SELECT COALESCE(SUM(dp.quantite * j.prix), 0)
          FROM detail_panier dp
-         JOIN jouets j ON j.id = dp.jouet_id
+         JOIN jouets j ON j.id = dp.jouet_id AND j.deleted_at IS NULL
          WHERE dp.panier_id = ?',
             [(int) $panier['id']]
         );

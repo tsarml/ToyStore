@@ -46,12 +46,12 @@ class JouetController
         $dispoAutorisee = $estAdmin ? ['stock', 'rupture'] : ['stock'];
 
         $filtres = [
-            'q'          => trim((string) ($query['q'] ?? '')),
+            'q' => trim((string) ($query['q'] ?? '')),
             'categories' => array_map('intval', array_filter((array) ($query['categories'] ?? []), 'is_numeric')),
-            'ages'       => array_values(array_intersect((array) ($query['ages'] ?? []), array_keys(JouetService::TRANCHES_AGE))),
-            'prix_min'   => is_numeric($query['prix_min'] ?? null) ? (float) $query['prix_min'] : null,
-            'prix_max'   => is_numeric($query['prix_max'] ?? null) ? (float) $query['prix_max'] : null,
-            'dispo'      => array_values(array_intersect((array) ($query['dispo'] ?? []), $dispoAutorisee)),
+            'ages' => array_values(array_intersect((array) ($query['ages'] ?? []), array_keys(JouetService::TRANCHES_AGE))),
+            'prix_min' => is_numeric($query['prix_min'] ?? null) ? (float) $query['prix_min'] : null,
+            'prix_max' => is_numeric($query['prix_max'] ?? null) ? (float) $query['prix_max'] : null,
+            'dispo' => array_values(array_intersect((array) ($query['dispo'] ?? []), $dispoAutorisee)),
         ];
 
         // Tri : la clé vient de l'URL mais seule une clé de la liste blanche passe
@@ -69,17 +69,17 @@ class JouetController
         $params = $filtresActifs + ['sort' => $tri, 'dir' => $ordre];
 
         $this->render('jouets/index', [
-            'jouets'     => $liste['items'],
-            'page'       => $liste['page'],
-            'pages'      => $liste['pages'],
-            'total'      => $liste['total'],
-            'filtres'    => $filtres,
-            'params'     => $params,
-            'a_filtres'  => $filtresActifs !== [],
-            'tri'        => $tri,
-            'ordre'      => $ordre,
+            'jouets' => $liste['items'],
+            'page' => $liste['page'],
+            'pages' => $liste['pages'],
+            'total' => $liste['total'],
+            'filtres' => $filtres,
+            'params' => $params,
+            'a_filtres' => $filtresActifs !== [],
+            'tri' => $tri,
+            'ordre' => $ordre,
             'categories' => $this->jouets->categories(),
-            'is_admin'   => $estAdmin,
+            'is_admin' => $estAdmin,
         ]);
     }
 
@@ -107,14 +107,16 @@ class JouetController
 
     public function nouveau(): void
     {
-        if (!$this->exigerAdmin()) return;
+        if (!$this->exigerAdmin())
+            return;
 
         $this->formulaire([], [], 'Ajouter un jouet', 'jouets', true);
     }
 
     public function creer(): void
     {
-        if (!$this->exigerAdmin() || !$this->verifierCsrf()) return;
+        if (!$this->exigerAdmin() || !$this->verifierCsrf())
+            return;
 
         $data = $this->formData();
         $errors = $this->jouets->valider($data);
@@ -130,7 +132,8 @@ class JouetController
 
     public function modifierForm($id): void
     {
-        if (!$this->exigerAdmin()) return;
+        if (!$this->exigerAdmin())
+            return;
 
         $jouet = $this->jouets->trouver((int) $id);
 
@@ -150,7 +153,8 @@ class JouetController
 
     public function modifier($id): void
     {
-        if (!$this->exigerAdmin() || !$this->verifierCsrf()) return;
+        if (!$this->exigerAdmin() || !$this->verifierCsrf())
+            return;
 
         $jouet = $this->jouets->trouver((int) $id);
 
@@ -181,7 +185,8 @@ class JouetController
 
     public function supprimerForm($id): void
     {
-        if (!$this->exigerAdmin()) return;
+        if (!$this->exigerAdmin())
+            return;
 
         $jouet = $this->jouets->trouver((int) $id);
 
@@ -198,7 +203,8 @@ class JouetController
 
     public function supprimer($id): void
     {
-        if (!$this->exigerAdmin() || !$this->verifierCsrf()) return;
+        if (!$this->exigerAdmin() || !$this->verifierCsrf())
+            return;
 
         $jouet = $this->jouets->trouver((int) $id);
 
@@ -217,6 +223,45 @@ class JouetController
 
         $this->redirect('jouets');
     }
+
+    public function corbeille(): void
+    {
+        if (!$this->exigerAdmin())
+            return;
+
+        $this->render('jouets/corbeille', [
+            'jouets' => $this->jouets->listerSupprimes(),
+        ]);
+    }
+
+    public function restaurer($id): void
+    {
+        if (!$this->exigerAdmin())
+            return;
+
+        if (!$this->verifierCsrf()) {
+            $this->redirect('jouets/corbeille');
+            return;
+        }
+
+        $this->jouets->restaurer((int) $id);
+
+        $this->redirect('jouets/corbeille');
+    }
+
+    public function supprimerDefinitivement($id): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf())
+            return;
+
+        if (!$this->jouets->supprimerDefinitivement((int) $id)) {
+            $this->app->halt(409, 'Suppression définitive impossible : ce jouet est encore lié à un panier ou à une commande.');
+            return;
+        }
+
+        $this->redirect('jouets/corbeille');
+    }
+
 
     private function formulaire(
         array $jouet,

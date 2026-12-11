@@ -1,0 +1,39 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Corbeille des jouets — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Corbeille des jouets</h1>
+    <p><a href="{{ base_url }}jouets">Retour aux jouets</a></p>
+
+    {% if jouets is empty %}
+        <p>Aucun jouet supprimé.</p>
+    {% else %}
+        <table>
+            <thead><tr><th>Jouet</th><th>Référence</th><th>Supprimé le</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for jouet in jouets %}
+                <tr>
+                    <td>{{ jouet.nom }}</td>
+                    <td>{{ jouet.reference }}</td>
+                    <td>{{ jouet.deleted_at }}</td>
+                  <td>
+                    <form method="post" action="{{ base_url }}jouets/{{ jouet.id }}/restaurer">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit">Restaurer</button>
+                    </form>
+
+                    <form method="post" action="{{ base_url }}jouets/{{ jouet.id }}/supprimer-definitivement">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit">Supprimer définitivement</button>
+                    </form>
+                </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <p class="muted">La suppression définitive est bloquée si le jouet est référencé dans un panier ou une commande.</p>
+    {% endif %}
+</div>
+{% endblock %}
