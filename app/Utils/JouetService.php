@@ -293,6 +293,16 @@ class JouetService
         );
     }
 
+    public function restaurer(int $id): bool
+    {
+        return $this->db->update(
+            'jouets',
+            ['deleted_at' => null],
+            'id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        ) > 0;
+    }
+
     public function supprimerDefinitivement(int $id): bool
     {
         if ($this->estDansUnPanier($id)) {

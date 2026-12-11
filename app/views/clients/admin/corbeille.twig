@@ -18,12 +18,17 @@
                     <td>{{ client.nom }}</td>
                     <td>{{ client.email }}</td>
                     <td>{{ client.deleted_at }}</td>
-                    <td>
-                        <form method="post" action="{{ base_url }}clients/{{ client.id }}/supprimer-definitivement">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit">Supprimer définitivement</button>
-                        </form>
-                    </td>
+                 <td>
+                    <form method="post" action="{{ base_url }}clients/{{ client.id }}/restaurer">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit">Restaurer</button>
+                    </form>
+
+                    <form method="post" action="{{ base_url }}clients/{{ client.id }}/supprimer-definitivement">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit">Supprimer définitivement</button>
+                    </form>
+                </td>
                 </tr>
             {% endfor %}
             </tbody>

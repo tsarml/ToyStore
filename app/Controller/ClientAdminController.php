@@ -221,6 +221,18 @@ class ClientAdminController
         ]);
     }
 
+
+    public function restaurer($id): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf()) {
+            return;
+        }
+
+        $this->clients->restaurer((int) $id);
+
+        $this->redirect('clients/corbeille');
+    }
+
     public function supprimerDefinitivement($id): void
     {
         if (!$this->exigerAdmin() || !$this->verifierCsrf()) {

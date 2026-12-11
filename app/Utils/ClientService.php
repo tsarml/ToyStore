@@ -334,6 +334,16 @@ class ClientService
         );
     }
 
+    public function restaurer(int $id): bool
+    {
+        return $this->db->update(
+            'clients',
+            ['deleted_at' => null],
+            'id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        ) > 0;
+    }
+
     public function supprimerDefinitivement(int $id): bool
     {
         if ($this->aDesPaniers($id)) {
