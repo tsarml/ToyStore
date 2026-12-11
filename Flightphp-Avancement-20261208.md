@@ -1,4 +1,4 @@
-# Suivi d'avancement du binôme : niveau 2 
+# Suivi d'avancement du binôme : niveau 2
 
 > Fichier à remplir au fil du projet et à rendre au format Markdown.
 > Garder la structure telle quelle : remplacer uniquement les champs `…` et cocher les cases `[x]`.
@@ -36,7 +36,7 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | Terminé | 08-12-2026 |
+| 1 | Produits et catégories | À faire | … |
 | 2 | Commandes et lignes de commande | À faire | … |
 | 3 | Tri, recherche et filtres | À faire | … |
 | 4 | Formulaires complets | À faire | … |
@@ -71,22 +71,24 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 08-12-2026 | ETU004274 |
+| Création d'une commande avec plusieurs lignes | [x] | 08-12-2026 | ETU004274 |
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 08-12-2026| ETU004274 |
+| Total de la commande recalculé à chaque modification des lignes | [x] | 09-12-2026 | les deux |
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | 09-12-2026 | ETU004274 |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 08-12-2026 | ETU004274 |
+| Un utilisateur ne modifie que ses propres commandes | [x] | 09-12-2026 | ETU004274 |
+| Annulation d'une commande par le gestionnaire | [x] | 09-12-2026 | ETU004274 |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
-
-…
+Le total d'une commande est calculé en additionnant les sous-totaux de chaque ligne (quantité × prix unitaire).
+Le prix unitaire est copié depuis le catalogue au moment de la commande afin de conserver le prix appliqué lors de l'achat.
+Comme ça, même si le prix du jouet change dans le catalogue, le montant de l'ancienne commande ne change pas.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
-
-…
+On s'est connecté avec un compte client et on a essayé d'ouvrir directement une commande appartenant à un autre client.
+L'application a refusé l'accès et a affiché une erreur 404.
+Le test est réussi : un client ne peut consulter que ses propres commandes, alors qu'un administrateur peut consulter toutes les commandes.
 
 ---
 
@@ -94,11 +96,11 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | ETU004159 | 09-12-2026 |
+| Recherche textuelle avec délai de déclenchement | [x] | ETU004159 | 09-12-2026 |
+| Filtres (statut, date, catégorie) | [x] | ETU004159 | 09-12-2026 |
+| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [x] | ETU004159 | 09-12-2026 |
+| Message clair quand aucun résultat ne correspond | [x] | ETU004159 | 09-12-2026 |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
@@ -111,28 +113,32 @@
 ## Étape 4 : Formulaires complets
 
 - [x] Message d'erreur affiché près du champ concerné
-- [ ] Saisie conservée après une erreur
-- [ ] Protection contre le double envoi (bouton désactivé ou jeton)
-- [ ] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Saisie conservée après une erreur
+- [x] Protection contre le double envoi (bouton désactivé ou jeton)
+- [x] Validation côté serveur au moins aussi stricte que côté client
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Inscription | Nom obligatoire (100 caractères maximum), adresse e-mail valide et unique, téléphone valide si renseigné (6 à 20 caractères), adresse limitée à 255 caractères, mot de passe de 8 caractères minimum et confirmation identique. | Le nom est obligatoire (100 caractères maximum). / Adresse e-mail invalide. / Cette adresse e-mail est déjà utilisée. / Numéro de téléphone invalide. / L'adresse ne doit pas dépasser 255 caractères. / Le mot de passe doit contenir au moins 8 caractères. / Les mots de passe ne correspondent pas. |
+| Connexion | Adresse e-mail et mot de passe obligatoires. Vérification des identifiants côté serveur. | E-mail ou mot de passe incorrect. |
+| Gestion des clients (administrateur) | Nom obligatoire (100 caractères maximum), adresse e-mail valide et unique, téléphone valide si renseigné, adresse limitée à 255 caractères, rôle autorisé et mot de passe d'au moins 8 caractères lors de la création. | Messages d'erreur affichés à côté du champ concerné : nom, e-mail, téléphone, adresse, rôle ou mot de passe. |
+| Catégories | Nom obligatoire, limité à 100 caractères. Vérification de la validité côté serveur. | Message d'erreur affiché près du champ du nom de la catégorie. |
 
 ---
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
-- [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Champ `deleted_at` présent sur les entités concernées
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
+- [x] Les listes et les recherches ignorent les lignes supprimées
+- [x] Suppression définitive réservée à l'administrateur
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
 **Règle choisie pour les données liées et justification :**
+On a choisi de bloquer la suppression lorsqu'une donnée est encore utilisée par d'autres éléments. Par exemple, une catégorie ne peut pas être supprimée si elle contient des jouets, et un client ne peut pas être supprimé s'il possède des paniers ou des commandes liées.
 
-…
+Cette règle permet de préserver les relations entre les données et d'éviter de perdre des informations importantes. Les suppressions normales passent par une corbeille grâce au système de suppression logique (`deleted_at`). La suppression définitive reste réservée à l'administrateur.
 
 ---
 
@@ -243,7 +249,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 08-12-2026 | … | … | … | … |
 
 ---
 
@@ -251,17 +257,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Participation à la gestion des produits et catégories, travail sur la présentation visuelle du projet, intégration de la nouvelle maquette et amélioration de la navigation. |
+| Membre 2 (ETU 2) | Gestion des produits et catégories, développement et intégration du panier et des commandes, création des services, contrôleurs, vues et migrations, tests et synchronisation Git.|
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** La gestion des produits et des catégories fonctionne. Le panier permet d'ajouter, de modifier et de retirer des jouets. Le parcours de commande, le choix du mode de paiement, la confirmation, la mise à jour du stock, l'historique et les détails des commandes ont été testés.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** La synchronisation des modifications entre les deux membres, la résolution des conflits Git, la gestion des migrations SQLite et l'intégration des nouvelles fonctionnalités dans l'architecture existante.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Les formulaires transmettent les données au serveur avec des requêtes HTTP GET ou POST. Les contrôleurs transmettent ensuite les informations aux services, qui exécutent les requêtes SQL sur la base de données.
 
 **Points à reprendre avec l'enseignant :** …
