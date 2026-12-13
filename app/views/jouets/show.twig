@@ -2,51 +2,117 @@
 
 {% block title %}{{ jouet.nom }} — ToyStore{% endblock %}
 
+{% block bodyclass %}sticky-cta{% endblock %}
+
 {% block head %}
+<style nonce="{{ csp_nonce }}">
+    .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent-strong); color: #fff; }
+    .btn.danger { background: #c0392b; }
+    .btn:hover { text-decoration: none; opacity: 0.9; }
+    .actions { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
 
-<style nonce="{{ csp_nonce }}">     .actions { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }     .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; }     .btn.danger { background: #c0392b; }     .btn\:hover { text-decoration: none; opacity: 0.9; }     .cart-form { margin-top: 1.5rem; display: flex; gap: 0.75rem; align-items: center; }     .cart-form input { width: 80px; } </style>
+    .fiche-visuel { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; margin-bottom: 1rem; border-radius: 20px; background: var(--kraft); overflow: hidden; font-size: 6rem; }
+    .fiche-visuel img { width: 100%; height: 100%; object-fit: cover; }
+    .pastille { position: absolute; top: 0.75rem; right: 0.75rem; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .pastille.ok { background: #CFE5D8; color: #1F4D38; }
+    .pastille.ko { background: #F4D3CE; color: #7A261B; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .tag { padding: 0.2rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: var(--espresso); }
+    .tag.sauge { background: #CFE5D8; }
+    .tag.kraft { background: var(--mustard); }
+    .fiche-titre { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+    .fiche-titre h1 { margin: 0.25rem 0; }
+    .fiche-prix { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--accent-strong); white-space: nowrap; }
 
+    /* Quantité + bouton d'ajout */
+    .barre-achat { margin-top: 1.5rem; display: flex; gap: 0.75rem; align-items: center; }
+    .stepper { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--kraft-dark); border-radius: 999px; background: var(--kraft); }
+    .stepper button { width: 36px; height: 36px; border: 0; border-radius: 999px; background: #fff; color: var(--espresso); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+    .stepper input { width: 3rem; border: 0; background: transparent; text-align: center; font-weight: 800; color: var(--espresso); -moz-appearance: textfield; }
+    .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .btn-ajouter { flex: 1; min-height: 48px; border: 0; border-radius: 999px; background: var(--accent-strong); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+    .btn-ajouter:hover { background: var(--accent-strong-hover); }
+
+    @media (max-width: 760px) {
+        /* La barre d'achat reste collée en bas de l'écran, à la place des onglets */
+        .barre-achat {
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; margin: 0;
+            padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+            background: rgba(253, 251, 247, 0.97); border-top: 1px solid var(--border);
+        }
+        .fiche-visuel { font-size: 5rem; }
+    }
+</style>
 {% endblock %}
 
 {% block body %}
+{% set emojis = {'Peluches': '🧸', 'Puzzles': '🧩', 'Voitures': '🚗', 'Voitures et véhicules': '🚗', 'Poupées': '🎎', 'Jeux de construction': '🧱', 'Jeux de société': '🎲', 'Trains et circuits': '🚂', 'Robots': '🤖', 'Ballons et balles': '⚽', 'Peinture et dessin': '🎨', 'Jeux de cartes': '🃏', 'Instruments de musique': '🎵', 'Cerfs-volants': '🪁', 'Avions et hélicoptères': '✈️', 'Bateaux': '⛵', 'Jeux de plage': '🏖️'} %}
 
 <div class="card">
-&#x20;   <h1>{{ jouet.nom }}</h1>
+    <div class="fiche-visuel">
+        {% if jouet.image %}
+            <img src="{{ jouet.image starts with 'http' ? jouet.image : base_url ~ 'images/jouets/' ~ jouet.image }}" alt="{{ jouet.nom }}">
+        {% else %}
+            {{ emojis[jouet.categorie] ?? '🧸' }}
+        {% endif %}
+        {% if jouet.stock > 0 %}
+            <span class="pastille ok">En stock</span>
+        {% else %}
+            <span class="pastille ko">Rupture de stock</span>
+        {% endif %}
+    </div>
 
+    <div class="tags">
+        {% if jouet.categorie %}<span class="tag sauge">{{ jouet.categorie }}</span>{% endif %}
+        {% if jouet.reference %}<span class="tag kraft">Réf. {{ jouet.reference }}</span>{% endif %}
+    </div>
 
-<p class="muted">
-    {% if jouet.categorie %}{{ jouet.categorie }} · {% endif %}
-    {% if jouet.reference %}Réf. {{ jouet.reference }} · {% endif %}
-    {{ jouet.prix|number_format(0, ',', ' ') }} Ar
-</p>
+    <div class="fiche-titre">
+        <h1>{{ jouet.nom }}</h1>
+        <p class="fiche-prix">{{ jouet.prix|number_format(0, ',', ' ') }} Ar</p>
+    </div>
 
-{% if jouet.description %}
-    <p>{{ jouet.description }}</p>
-{% endif %}
-
-<p>{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
-
-{% if jouet.stock > 0 %}
-    <form class="cart-form" method="POST" action="{{ base_url }}panier/ajouter">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <input type="hidden" name="jouet_id" value="{{ jouet.id }}">
-
-        <label for="quantite">Quantité :</label>
-        <input type="number" id="quantite" name="quantite"
-               value="1" min="1" max="{{ jouet.stock }}" required>
-
-        <button class="btn" type="submit">Ajouter au panier</button>
-    </form>
-{% endif %}
-
-<div class="actions">
-    <a href="{{ base_url }}jouets">← Retour aux jouets</a>
-
-    {% if is_admin %}
-        <a class="btn" href="{{ base_url }}jouets/{{ jouet.id }}/modifier">Modifier</a>
-        <a class="btn danger" href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">Supprimer</a>
+    {% if jouet.description %}
+        <p>{{ jouet.description }}</p>
     {% endif %}
+
+    <p class="muted">{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
+
+    {% if jouet.stock > 0 %}
+        <form class="barre-achat" method="POST" action="{{ base_url }}panier/ajouter">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="jouet_id" value="{{ jouet.id }}">
+
+            <div class="stepper">
+                <button type="button" data-delta="-1" aria-label="Diminuer la quantité">−</button>
+                <input type="number" id="quantite" name="quantite" value="1" min="1" max="{{ jouet.stock }}" inputmode="numeric" aria-label="Quantité" required>
+                <button type="button" data-delta="1" aria-label="Augmenter la quantité">+</button>
+            </div>
+
+            <button class="btn-ajouter" type="submit">Ajouter au panier</button>
+        </form>
+    {% endif %}
+
+    <div class="actions">
+        <a href="{{ base_url }}jouets">← Retour aux jouets</a>
+
+        {% if is_admin %}
+            <a class="btn" href="{{ base_url }}jouets/{{ jouet.id }}/modifier">Modifier</a>
+            <a class="btn danger" href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">Supprimer</a>
+        {% endif %}
+    </div>
 </div>
 
-</div>
+<script nonce="{{ csp_nonce }}">
+    const champQuantite = document.getElementById('quantite');
+    if (champQuantite) {
+        document.querySelectorAll('.stepper button').forEach(function (bouton) {
+            bouton.addEventListener('click', function () {
+                const max = Number(champQuantite.max) || 1;
+                const valeur = (Number(champQuantite.value) || 1) + Number(bouton.dataset.delta);
+                champQuantite.value = Math.max(1, Math.min(max, valeur));
+            });
+        });
+    }
+</script>
 {% endblock %}

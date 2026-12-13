@@ -122,7 +122,7 @@ class JouetService
         $offset = ($page - 1) * $parPage;
 
         $items = $this->db->fetchAll(
-            'SELECT j.id, j.nom, j.prix, j.stock, c.nom AS categorie
+            'SELECT j.id, j.nom, j.prix, j.stock, j.image, c.nom AS categorie
      FROM jouets j
      LEFT JOIN categories c ON c.id = j.categorie_id AND c.deleted_at IS NULL
      ' . $where . '

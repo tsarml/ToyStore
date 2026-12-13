@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FAF6F0">
     <title>{% block title %}ToyStore — L'univers du jouet à Madagascar{% endblock %}</title>
     <style nonce="{{ csp_nonce }}">
         :root {
@@ -85,15 +86,62 @@
         ul.posts li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
         ul.posts li:last-child { border-bottom: none; }
         code { background: var(--kraft); padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
+        /* ===== Mobile : icônes en haut, onglets en bas ===== */
+        .tabbar, .mobile-actions { display: none; }
+        .icon-btn {
+            position: relative; width: 40px; height: 40px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--panel); color: var(--espresso);
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .icon-btn:hover { text-decoration: none; background: #F3EBE0; }
+        .icon-btn svg, .tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .badge-nb {
+            position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px;
+            border-radius: 999px; background: var(--accent-strong); color: #fff;
+            font-size: 0.7rem; font-weight: 800; line-height: 18px; text-align: center;
+        }
         @media (max-width: 900px) {
-            /* Téléphone : le menu passe sous le logo, sur toute la largeur, et défile sur le côté s'il est trop long */
+            /* Tablette : le menu passe sous le logo, sur toute la largeur, et défile sur le côté s'il est trop long */
             nav.main-nav { order: 3; width: 100%; gap: 1.1rem; overflow-x: auto; white-space: nowrap; padding-bottom: 0.3rem; }
             .header-inner { padding: 0.7rem 1rem; }
+        }
+        @media (max-width: 760px) {
+            :root { --tabbar-h: 62px; }
+            body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); }
+            .ribbon { display: none; }
+            nav.main-nav, .auth-actions { display: none; }
+            .header-inner { flex-wrap: nowrap; padding: 0.6rem 1rem; padding-top: calc(0.6rem + env(safe-area-inset-top, 0px)); }
+            .brand-logo { width: 38px; height: 38px; font-size: 1.2rem; }
+            .brand-name { font-size: 1.25rem; }
+            .mobile-actions { display: flex; gap: 0.5rem; margin-left: auto; }
+
+            .tabbar {
+                display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+                background: rgba(253, 251, 247, 0.97); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+                border-top: 1px solid var(--border);
+                padding: 0.3rem 0.25rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+            }
+            .tabbar a {
+                position: relative; flex: 1; min-height: 44px; padding: 0.2rem 0;
+                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+                font-size: 0.7rem; font-weight: 700; color: var(--muted);
+            }
+            .tabbar a:hover { text-decoration: none; }
+            .tabbar a.actif { color: var(--accent-strong); }
+            .tabbar .badge-nb { top: -2px; right: calc(50% - 22px); }
+            body.sticky-cta .tabbar { display: none; }
+
+            main.container { margin: 1rem auto; padding: 0 1rem; }
+            .card { padding: 1.1rem; border-radius: 18px; }
+            h1 { font-size: 1.4rem; }
+            input, select, textarea { font-size: 16px; } /* évite le zoom automatique sur iPhone */
+            .btn, .btn-solid, .btn-outline { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+            main table:not(.panier-table) { display: block; overflow-x: auto; white-space: nowrap; }
         }
     </style>
     {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block bodyclass %}{% endblock %}">
     {# Un client connecté (pas l'administrateur) : panier et « Mes commandes » #}
     {% set client_connecte = client_id and not is_admin %}
 
@@ -131,6 +179,18 @@
                 <a href="{{ base_url }}accueil#contact">Contact</a>
             </nav>
 
+            <div class="mobile-actions">
+                <a class="icon-btn" href="{{ base_url }}jouets#q" aria-label="Rechercher un jouet">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                </a>
+                {% if client_connecte %}
+                    <a class="icon-btn" href="{{ base_url }}panier" aria-label="Mon panier">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 016 0"/></svg>
+                        {% if panier_nb > 0 %}<span class="badge-nb">{{ panier_nb }}</span>{% endif %}
+                    </a>
+                {% endif %}
+            </div>
+
             <div class="auth-actions">
                 {% if client_id %}
                     <a class="btn-outline" href="{{ base_url }}compte">Mon compte</a>
@@ -147,5 +207,59 @@
         {% block body %}{% endblock %}
     </main>
     {% endblock %}
+
+    {# ===== Barre d'onglets du téléphone (affichée seulement sous 760 px) ===== #}
+    {% set cp = current_path|default('') %}
+    {% set sur_panier = '/panier' in cp %}
+    {% set sur_commandes = '/commandes' in cp %}
+    {% set sur_jouets = '/jouets' in cp %}
+    {% set sur_compte = '/compte' in cp or '/connexion' in cp or '/inscription' in cp %}
+    {% set sur_bord = '/tableau-de-bord' in cp %}
+    {% set sur_clients = '/clients' in cp %}
+    {% set sur_accueil = not (sur_panier or sur_commandes or sur_jouets or sur_compte or sur_bord or sur_clients) %}
+    {% set icones = {
+        'accueil': '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+        'catalogue': '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+        'panier': '<path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 016 0"/>',
+        'commandes': '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/>',
+        'compte': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+        'bord': '<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+        'clients': '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M17 4.5a3.5 3.5 0 010 7M19 15c2 .7 3 2.2 3 5"/>'
+    } %}
+
+    {% if is_admin %}
+        {% set onglets = [
+            {'url': 'tableau-de-bord', 'nom': 'Tableau', 'icone': 'bord', 'actif': sur_bord},
+            {'url': 'commandes', 'nom': 'Commandes', 'icone': 'commandes', 'actif': sur_commandes},
+            {'url': 'jouets', 'nom': 'Catalogue', 'icone': 'catalogue', 'actif': sur_jouets},
+            {'url': 'clients', 'nom': 'Clients', 'icone': 'clients', 'actif': sur_clients},
+            {'url': 'compte', 'nom': 'Compte', 'icone': 'compte', 'actif': sur_compte}
+        ] %}
+    {% elseif client_id %}
+        {% set onglets = [
+            {'url': 'accueil', 'nom': 'Accueil', 'icone': 'accueil', 'actif': sur_accueil},
+            {'url': 'jouets', 'nom': 'Catalogue', 'icone': 'catalogue', 'actif': sur_jouets},
+            {'url': 'panier', 'nom': 'Panier', 'icone': 'panier', 'actif': sur_panier, 'badge': panier_nb},
+            {'url': 'commandes', 'nom': 'Commandes', 'icone': 'commandes', 'actif': sur_commandes},
+            {'url': 'compte', 'nom': 'Compte', 'icone': 'compte', 'actif': sur_compte}
+        ] %}
+    {% else %}
+        {% set onglets = [
+            {'url': 'accueil', 'nom': 'Accueil', 'icone': 'accueil', 'actif': sur_accueil},
+            {'url': 'jouets', 'nom': 'Catalogue', 'icone': 'catalogue', 'actif': sur_jouets},
+            {'url': 'connexion', 'nom': 'Connexion', 'icone': 'compte', 'actif': sur_compte},
+            {'url': 'inscription', 'nom': 'Inscription', 'icone': 'clients', 'actif': false}
+        ] %}
+    {% endif %}
+
+    <nav class="tabbar" aria-label="Navigation mobile">
+        {% for o in onglets %}
+            <a href="{{ base_url }}{{ o.url }}" class="{{ o.actif ? 'actif' : '' }}" {{ o.actif ? 'aria-current="page"' : '' }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">{{ icones[o.icone]|raw }}</svg>
+                <span>{{ o.nom }}</span>
+                {% if o.badge is defined and o.badge > 0 %}<span class="badge-nb">{{ o.badge }}</span>{% endif %}
+            </a>
+        {% endfor %}
+    </nav>
 </body>
 </html>

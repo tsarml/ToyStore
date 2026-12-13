@@ -57,10 +57,61 @@
     .panneau.reduit .bloc-icone { display: block; }
     .panneau.reduit .replier { transform: rotate(180deg); }
 
-    /* Petit écran : le panneau passe au-dessus de la liste, sans flotter */
+    /* ===== Téléphone ===== */
+    .bouton-filtres, .fermer-filtres, .fond-filtres, .vignette { display: none; }
+    .tri a + a::before { content: ' · '; color: var(--muted); }
+
+    /* Le panneau de filtres devient un panneau qui monte du bas de l'écran */
     @media (max-width: 800px) {
-        .panneau { position: static; width: auto; max-height: none; margin-bottom: 1rem; }
+        .panneau {
+            position: fixed; left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 85vh;
+            margin: 0; z-index: 50; border-radius: 24px 24px 0 0;
+            background: rgba(253, 251, 247, 0.98);
+            padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+            transform: translateY(105%); transition: transform 0.25s ease;
+        }
+        .panneau.ouvert { transform: none; }
         .replier { display: none; }
+        .fermer-filtres {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 2.5rem; height: 2.5rem; border: 0; border-radius: 999px; background: #fff; cursor: pointer; font-size: 1.1rem;
+        }
+        .fond-filtres {
+            display: block; position: fixed; inset: 0; z-index: 45; background: rgba(62, 39, 35, 0.45);
+            opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+        }
+        .fond-filtres.ouvert { opacity: 1; pointer-events: auto; }
+        .bouton-filtres {
+            display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; padding: 0 1rem;
+            border: 1px solid var(--kraft-dark); border-radius: 999px; background: var(--panel);
+            color: var(--espresso); font: inherit; font-weight: 700; cursor: pointer;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .recherche { display: flex; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+        .recherche input[type=search] { flex: 1; min-width: 0; min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--border); border-radius: 999px; background: var(--field); }
+        .recherche .btn-chercher { display: none; }
+        .tri { display: flex; gap: 0.5rem; align-items: center; overflow-x: auto; white-space: nowrap; padding-bottom: 0.4rem; }
+        .tri a { padding: 0.35rem 0.8rem; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--espresso); font-weight: 600; font-size: 0.85rem; }
+        .tri a[aria-current=true] { background: var(--espresso); color: #fff; border-color: var(--espresso); }
+        .tri a + a::before { content: none; }
+
+        ul.posts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        ul.posts li, ul.posts li:last-child {
+            display: flex; flex-direction: column; gap: 0.35rem; padding: 0.6rem;
+            border: 1px solid var(--border); border-radius: 18px; background: #fff;
+        }
+        .vignette {
+            display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1;
+            border-radius: 14px; background: var(--kraft); overflow: hidden; font-size: 3rem;
+        }
+        .vignette img { width: 100%; height: 100%; object-fit: cover; }
+        .carte-lien { color: var(--espresso); }
+        .carte-lien strong { display: block; font-size: 0.95rem; line-height: 1.25; margin-top: 0.4rem; }
+        .meta .cat { display: none; }
+        .meta .prix { display: block; color: var(--accent-strong); font-weight: 800; font-size: 1rem; }
+        .pagination { justify-content: space-between; }
     }
 </style>
 {% endblock %}
@@ -86,10 +137,13 @@
         </p>
     {% endif %}
 
+    <div class="fond-filtres" id="fond-filtres"></div>
+
     <aside class="panneau" id="panneau">
         <div class="panneau-haut">
             <span class="panneau-titre">Filtres</span>
             <button type="button" class="replier" id="replier" aria-label="Replier ou déplier le panneau">‹</button>
+            <button type="button" class="fermer-filtres" id="fermer-filtres" aria-label="Fermer les filtres">✕</button>
         </div>
 
         <section class="bloc">
@@ -125,8 +179,8 @@
             <button type="button" class="bloc-icone" title="Prix">💰{% if nbPrix %}<span class="badge">{{ nbPrix }}</span>{% endif %}</button>
             <h3>Prix{% if nbPrix %}<span class="badge">{{ nbPrix }}</span>{% endif %}</h3>
             <div class="bloc-corps">
-                <label>Minimum <input type="number" name="prix_min" min="0" step="0.01" value="{{ filtres.prix_min }}"></label>
-                <label>Maximum <input type="number" name="prix_max" min="0" step="0.01" value="{{ filtres.prix_max }}"></label>
+                <label>Minimum (Ar) <input type="number" name="prix_min" min="0" step="100" value="{{ filtres.prix_min }}"></label>
+                <label>Maximum (Ar) <input type="number" name="prix_max" min="0" step="100" value="{{ filtres.prix_max }}"></label>
             </div>
         </section>
 
@@ -155,11 +209,14 @@
             <p><a class="btn" href="{{ base_url }}jouets/nouveau">+ Ajouter un jouet</a></p>
         {% endif %}
 
-        <p> 🔎
+        <p class="recherche"> <span class="loupe">🔎</span>
             <input type="search" id="q" name="q" value="{{ filtres.q }}"
                    placeholder="Rechercher un jouet…" list="suggestions" autocomplete="off">
             <datalist id="suggestions"></datalist>
-            <button type="submit" class="btn">Rechercher </button>
+            <button type="submit" class="btn btn-chercher">Rechercher </button>
+            <button type="button" class="bouton-filtres" id="ouvrir-filtres">
+                Filtres{% if nbCat + nbAge + nbPrix + nbDispo > 0 %}<span class="badge">{{ nbCat + nbAge + nbPrix + nbDispo }}</span>{% endif %}
+            </button>
         </p>
 
         <p class="tri">
@@ -168,7 +225,7 @@
                 {% set actif = (tri == cle) %}
                 {% set suivant = (actif and ordre == 'asc') ? 'desc' : 'asc' %}
                 <a href="{{ base_url }}jouets?{{ params|merge({sort: cle, dir: suivant, page: 1})|url_encode }}"
-                   aria-current="{{ actif ? 'true' : 'false' }}">{{ libelle }}{{ actif ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a>{{ not loop.last ? ' · ' : '' }}
+                   aria-current="{{ actif ? 'true' : 'false' }}">{{ libelle }}{{ actif ? (ordre == 'asc' ? ' ▲' : ' ▼') : '' }}</a>
             {% endfor %}
         </p>
 
@@ -181,13 +238,23 @@
             {% endif %}
         {% else %}
             <ul class="posts">
+                {% set emojis = {'Peluches': '🧸', 'Puzzles': '🧩', 'Voitures': '🚗', 'Voitures et véhicules': '🚗', 'Poupées': '🎎', 'Jeux de construction': '🧱', 'Jeux de société': '🎲', 'Trains et circuits': '🚂', 'Robots': '🤖', 'Ballons et balles': '⚽', 'Peinture et dessin': '🎨', 'Jeux de cartes': '🃏', 'Instruments de musique': '🎵', 'Cerfs-volants': '🪁', 'Avions et hélicoptères': '✈️', 'Bateaux': '⛵', 'Jeux de plage': '🏖️'} %}
                 {% for jouet in jouets %}
                     <li>
-                        <a href="{{ base_url }}jouets/{{ jouet.id }}"><strong>{{ jouet.nom }}</strong></a>
-                        <div class="muted">
-                            {{ jouet.prix|number_format(2, ',', ' ') }} Ar
-                            {% if jouet.categorie %} · {{ jouet.categorie }}{% endif %}
-                            · {% if jouet.stock > 0 %}En stock{{ is_admin ? ' (' ~ jouet.stock ~ ')' : '' }}{% else %}Rupture de stock{% endif %}
+                        <a class="carte-lien" href="{{ base_url }}jouets/{{ jouet.id }}">
+                            <span class="vignette">
+                                {% if jouet.image %}
+                                    <img src="{{ jouet.image starts with 'http' ? jouet.image : base_url ~ 'images/jouets/' ~ jouet.image }}" alt="{{ jouet.nom }}" loading="lazy">
+                                {% else %}
+                                    {{ emojis[jouet.categorie] ?? '🧸' }}
+                                {% endif %}
+                            </span>
+                            <strong>{{ jouet.nom }}</strong>
+                        </a>
+                        <div class="muted meta">
+                            <span class="prix">{{ jouet.prix|number_format(0, ',', ' ') }} Ar</span>
+                            {% if jouet.categorie %}<span class="cat"> · {{ jouet.categorie }}</span>{% endif %}
+                            <span class="dispo"> · {% if jouet.stock > 0 %}En stock{{ is_admin ? ' (' ~ jouet.stock ~ ')' : '' }}{% else %}Rupture de stock{% endif %}</span>
                         </div>
                     </li>
                 {% endfor %}
@@ -223,6 +290,16 @@
     if (window.innerWidth >= 800 && window.innerWidth < 1340) {
         panneau.classList.add('reduit');
     }
+
+    // Téléphone : le panneau de filtres monte du bas de l'écran
+    const fondFiltres = document.getElementById('fond-filtres');
+    function ouvrirFiltres(ouvert) {
+        panneau.classList.toggle('ouvert', ouvert);
+        fondFiltres.classList.toggle('ouvert', ouvert);
+    }
+    document.getElementById('ouvrir-filtres').addEventListener('click', () => ouvrirFiltres(true));
+    document.getElementById('fermer-filtres').addEventListener('click', () => ouvrirFiltres(false));
+    fondFiltres.addEventListener('click', () => ouvrirFiltres(false));
 
     const champ = document.getElementById('q');
     const liste = document.getElementById('suggestions');

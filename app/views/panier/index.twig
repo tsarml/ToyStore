@@ -14,7 +14,7 @@
         <p>Votre panier est vide.</p>
         <a href="{{ base_url }}jouets">Découvrir les jouets</a>
     {% else %}
-        <table>
+        <table class="panier-table">
             <thead>
                 <tr>
                     <th>Jouet</th>
@@ -64,19 +64,15 @@
             </tbody>
         </table>
 
-        <h2>
-            Total :
-            <span id="cart-total" data-total="{{ total }}">
-                {{ total|number_format(0, ',', ' ') }}
-            </span> Ar
-        </h2>
+        <p><a href="{{ base_url }}jouets">← Continuer mes achats</a></p>
 
-        <div class="actions">
-            <a href="{{ base_url }}jouets">Continuer mes achats</a>
+        <div class="panier-bar">
+            <div class="panier-total">
+                Total :
+                <strong><span id="cart-total" data-total="{{ total }}">{{ total|number_format(0, ',', ' ') }}</span> Ar</strong>
+            </div>
 
-            <a href="{{ base_url }}commandes/paiement" class="btn">
-                Passer la commande
-            </a>
+            <a href="{{ base_url }}commandes/paiement" class="btn-solid">Passer la commande</a>
         </div>
     {% endif %}
 </div>
@@ -86,6 +82,34 @@
 <style nonce="{{ csp_nonce }}">
     .quantity-input {
         width: 75px;
+    }
+    .panier-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+    .panier-total { font-size: 1.2rem; }
+
+    @media (max-width: 760px) {
+        /* Chaque article devient une carte, et le total reste visible au-dessus des onglets */
+        .panier-table, .panier-table tbody { display: block; }
+        .panier-table thead { display: none; }
+        .panier-table tr {
+            display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; align-items: center;
+            margin-bottom: 0.75rem; padding: 0.8rem; background: #fff; border: 1px solid var(--border); border-radius: 16px;
+        }
+        .panier-table td { padding: 0; border: 0; }
+        .panier-table td:nth-child(1) { grid-column: 1; font-weight: 800; }
+        .panier-table td:nth-child(2) { grid-column: 1; color: var(--muted); font-size: 0.9rem; }
+        .panier-table td:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+        .panier-table td:nth-child(4) { grid-column: 1; font-weight: 800; color: var(--accent-strong); }
+        .panier-table td:nth-child(5) { grid-column: 2; justify-self: end; }
+        .panier-table td:nth-child(5) button { min-height: 36px; padding: 0 0.8rem; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--espresso); font: inherit; cursor: pointer; }
+        .quantity-input { width: 4.5rem; min-height: 40px; text-align: center; }
+
+        .panier-bar {
+            position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); z-index: 25;
+            margin: 0; padding: 0.7rem 1rem; flex-wrap: nowrap;
+            background: rgba(253, 251, 247, 0.97); border-top: 1px solid var(--border);
+        }
+        .panier-bar .btn-solid { padding: 0 1.1rem; }
+        .card { margin-bottom: 5rem; }
     }
 </style>
 

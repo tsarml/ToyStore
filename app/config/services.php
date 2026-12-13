@@ -118,6 +118,20 @@ if (PHP_SAPI !== 'cli' && $db instanceof SimplePdo && $session->get('client_id')
 }
 $twig->addGlobal('is_admin', $estAdmin);
 
+// Pour la barre mobile : onglet actif et pastille du panier
+$twig->addGlobal('current_path', PHP_SAPI === 'cli' ? '' : (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?: ''));
+$panierNb = 0;
+if (PHP_SAPI !== 'cli' && !$estAdmin && $db instanceof SimplePdo && $session->get('client_id') !== null) {
+    $panierNb = (int) $db->fetchField(
+        "SELECT COALESCE(SUM(dp.quantite), 0)
+         FROM detail_panier dp
+         JOIN paniers p ON p.id = dp.panier_id
+         WHERE p.client_id = ? AND p.statut = 'en_cours'",
+        [(int) $session->get('client_id')]
+    );
+}
+$twig->addGlobal('panier_nb', $panierNb);
+
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
 // ---------------------------------------------------------------------------
