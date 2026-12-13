@@ -24,7 +24,6 @@
     .fiche-titre h1 { margin: 0.25rem 0; }
     .fiche-prix { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--accent-strong); white-space: nowrap; }
 
-    /* Quantité + bouton d'ajout */
     .barre-achat { margin-top: 1.5rem; display: flex; gap: 0.75rem; align-items: center; }
     .stepper { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--kraft-dark); border-radius: 999px; background: var(--kraft); }
     .stepper button { width: 36px; height: 36px; border: 0; border-radius: 999px; background: #fff; color: var(--espresso); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
@@ -34,7 +33,6 @@
     .btn-ajouter:hover { background: var(--accent-strong-hover); }
 
     @media (max-width: 760px) {
-        /* La barre d'achat reste collée en bas de l'écran, à la place des onglets */
         .barre-achat {
             position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; margin: 0;
             padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
@@ -49,12 +47,20 @@
 {% set emojis = {'Peluches': '🧸', 'Puzzles': '🧩', 'Voitures': '🚗', 'Voitures et véhicules': '🚗', 'Poupées': '🎎', 'Jeux de construction': '🧱', 'Jeux de société': '🎲', 'Trains et circuits': '🚂', 'Robots': '🤖', 'Ballons et balles': '⚽', 'Peinture et dessin': '🎨', 'Jeux de cartes': '🃏', 'Instruments de musique': '🎵', 'Cerfs-volants': '🪁', 'Avions et hélicoptères': '✈️', 'Bateaux': '⛵', 'Jeux de plage': '🏖️'} %}
 
 <div class="card">
+
+    <nav aria-label="Fil d’Ariane" class="muted">
+        <a href="{{ base_url }}">Accueil</a> /
+        <a href="{{ base_url }}jouets">Jouets</a> /
+        <span aria-current="page">{{ jouet.nom }}</span>
+    </nav>
+
     <div class="fiche-visuel">
         {% if jouet.image %}
             <img src="{{ jouet.image starts with 'http' ? jouet.image : base_url ~ 'images/jouets/' ~ jouet.image }}" alt="{{ jouet.nom }}">
         {% else %}
             {{ emojis[jouet.categorie] ?? '🧸' }}
         {% endif %}
+
         {% if jouet.stock > 0 %}
             <span class="pastille ok">En stock</span>
         {% else %}
@@ -63,8 +69,13 @@
     </div>
 
     <div class="tags">
-        {% if jouet.categorie %}<span class="tag sauge">{{ jouet.categorie }}</span>{% endif %}
-        {% if jouet.reference %}<span class="tag kraft">Réf. {{ jouet.reference }}</span>{% endif %}
+        {% if jouet.categorie %}
+            <span class="tag sauge">{{ jouet.categorie }}</span>
+        {% endif %}
+
+        {% if jouet.reference %}
+            <span class="tag kraft">Réf. {{ jouet.reference }}</span>
+        {% endif %}
     </div>
 
     <div class="fiche-titre">
@@ -76,7 +87,9 @@
         <p>{{ jouet.description }}</p>
     {% endif %}
 
-    <p class="muted">{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
+    <p class="muted">
+        {{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}
+    </p>
 
     {% if jouet.stock > 0 %}
         <form class="barre-achat" method="POST" action="{{ base_url }}panier/ajouter">
@@ -85,11 +98,25 @@
 
             <div class="stepper">
                 <button type="button" data-delta="-1" aria-label="Diminuer la quantité">−</button>
-                <input type="number" id="quantite" name="quantite" value="1" min="1" max="{{ jouet.stock }}" inputmode="numeric" aria-label="Quantité" required>
+
+                <input
+                    type="number"
+                    id="quantite"
+                    name="quantite"
+                    value="1"
+                    min="1"
+                    max="{{ jouet.stock }}"
+                    inputmode="numeric"
+                    aria-label="Quantité"
+                    required
+                >
+
                 <button type="button" data-delta="1" aria-label="Augmenter la quantité">+</button>
             </div>
 
-            <button class="btn-ajouter" type="submit">Ajouter au panier</button>
+            <button class="btn-ajouter" type="submit">
+                Ajouter au panier
+            </button>
         </form>
     {% endif %}
 
@@ -105,11 +132,13 @@
 
 <script nonce="{{ csp_nonce }}">
     const champQuantite = document.getElementById('quantite');
+
     if (champQuantite) {
         document.querySelectorAll('.stepper button').forEach(function (bouton) {
             bouton.addEventListener('click', function () {
                 const max = Number(champQuantite.max) || 1;
                 const valeur = (Number(champQuantite.value) || 1) + Number(bouton.dataset.delta);
+
                 champQuantite.value = Math.max(1, Math.min(max, valeur));
             });
         });

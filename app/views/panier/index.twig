@@ -2,114 +2,123 @@
 
 {% block title %}Mon panier — ToyStore{% endblock %}
 
-{% block body %}
-<div class="card">
-    <h1>Mon panier</h1>
-
-    {% if error %}
-        <p class="error">{{ error }}</p>
-    {% endif %}
-
-    {% if articles is empty %}
-        <p>Votre panier est vide.</p>
-        <a href="{{ base_url }}jouets">Découvrir les jouets</a>
-    {% else %}
-        <table class="panier-table">
-            <thead>
-                <tr>
-                    <th>Jouet</th>
-                    <th>Prix unitaire</th>
-                    <th>Quantité</th>
-                    <th>Sous-total</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for article in articles %}
-                    <tr>
-                        <td>{{ article.nom }}</td>
-                        <td>{{ article.prix|number_format(0, ',', ' ') }} Ar</td>
-                        <td>
-                            <form method="POST" action="{{ base_url }}panier/modifier"
-                                  class="quantity-form">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <input type="hidden" name="jouet_id" value="{{ article.jouet_id }}">
-
-                                <input type="number"
-                                       name="quantite"
-                                       value="{{ article.quantite }}"
-                                       min="1"
-                                       max="{{ article.stock }}"
-                                       data-price="{{ article.prix }}"
-                                       class="quantity-input"
-                                       required>
-                            </form>
-                        </td>
-                        <td>
-                            <span class="subtotal"
-                                  data-quantity="{{ article.quantite }}"
-                                  data-price="{{ article.prix }}">
-                                {{ article.sous_total|number_format(0, ',', ' ') }}
-                            </span> Ar
-                        </td>
-                        <td>
-                            <form method="POST" action="{{ base_url }}panier/retirer">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <input type="hidden" name="jouet_id" value="{{ article.jouet_id }}">
-                                <button type="submit">Retirer</button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
-        <p><a href="{{ base_url }}jouets">← Continuer mes achats</a></p>
-
-        <div class="panier-bar">
-            <div class="panier-total">
-                Total :
-                <strong><span id="cart-total" data-total="{{ total }}">{{ total|number_format(0, ',', ' ') }}</span> Ar</strong>
-            </div>
-
-            <a href="{{ base_url }}commandes/paiement" class="btn-solid">Passer la commande</a>
-        </div>
-    {% endif %}
-</div>
-{% endblock %}
-
 {% block head %}
 <style nonce="{{ csp_nonce }}">
     .quantity-input {
         width: 75px;
     }
-    .panier-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
-    .panier-total { font-size: 1.2rem; }
+
+    .quantity-status {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 0.25rem;
+    }
+
+    .panier-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+    }
+
+    .panier-total {
+        font-size: 1.2rem;
+    }
 
     @media (max-width: 760px) {
-        /* Chaque article devient une carte, et le total reste visible au-dessus des onglets */
-        .panier-table, .panier-table tbody { display: block; }
-        .panier-table thead { display: none; }
-        .panier-table tr {
-            display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; align-items: center;
-            margin-bottom: 0.75rem; padding: 0.8rem; background: #fff; border: 1px solid var(--border); border-radius: 16px;
+        .panier-table, .panier-table tbody {
+            display: block;
         }
-        .panier-table td { padding: 0; border: 0; }
-        .panier-table td:nth-child(1) { grid-column: 1; font-weight: 800; }
-        .panier-table td:nth-child(2) { grid-column: 1; color: var(--muted); font-size: 0.9rem; }
-        .panier-table td:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
-        .panier-table td:nth-child(4) { grid-column: 1; font-weight: 800; color: var(--accent-strong); }
-        .panier-table td:nth-child(5) { grid-column: 2; justify-self: end; }
-        .panier-table td:nth-child(5) button { min-height: 36px; padding: 0 0.8rem; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--espresso); font: inherit; cursor: pointer; }
-        .quantity-input { width: 4.5rem; min-height: 40px; text-align: center; }
+
+        .panier-table thead {
+            display: none;
+        }
+
+        .panier-table tr {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.25rem 0.75rem;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            padding: 0.8rem;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+        }
+
+        .panier-table td {
+            padding: 0;
+            border: 0;
+        }
+
+        .panier-table td:nth-child(1) {
+            grid-column: 1;
+            font-weight: 800;
+        }
+
+        .panier-table td:nth-child(2) {
+            grid-column: 1;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .panier-table td:nth-child(3) {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            justify-self: end;
+        }
+
+        .panier-table td:nth-child(4) {
+            grid-column: 1;
+            font-weight: 800;
+            color: var(--accent-strong);
+        }
+
+        .panier-table td:nth-child(5) {
+            grid-column: 2;
+            justify-self: end;
+        }
+
+        .panier-table td:nth-child(5) button {
+            min-height: 36px;
+            padding: 0 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--panel);
+            color: var(--espresso);
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .quantity-input {
+            width: 4.5rem;
+            min-height: 40px;
+            text-align: center;
+        }
 
         .panier-bar {
-            position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); z-index: 25;
-            margin: 0; padding: 0.7rem 1rem; flex-wrap: nowrap;
-            background: rgba(253, 251, 247, 0.97); border-top: 1px solid var(--border);
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+            z-index: 25;
+            margin: 0;
+            padding: 0.7rem 1rem;
+            flex-wrap: nowrap;
+            background: rgba(253, 251, 247, 0.97);
+            border-top: 1px solid var(--border);
         }
-        .panier-bar .btn-solid { padding: 0 1.1rem; }
-        .card { margin-bottom: 5rem; }
+
+        .panier-bar .btn-solid {
+            padding: 0 1.1rem;
+        }
+
+        .card {
+            margin-bottom: 5rem;
+        }
     }
 </style>
 
@@ -140,25 +149,157 @@ document.addEventListener('DOMContentLoaded', function () {
             total += subtotal;
         });
 
-        totalElement.textContent = formatPrice(total);
+        if (totalElement) {
+            totalElement.textContent = formatPrice(total);
+        }
     }
 
     inputs.forEach(function (input) {
         input.addEventListener('input', function () {
             updatePrices();
-
             clearTimeout(timer);
 
-            if (input.value === '' || Number(input.value) < 1 ||
-                Number(input.value) > Number(input.max)) {
+            if (
+                input.value === '' ||
+                Number(input.value) < 1 ||
+                Number(input.value) > Number(input.max)
+            ) {
                 return;
             }
 
             timer = setTimeout(function () {
-                input.form.submit();
+                const status = input.form.querySelector('.quantity-status');
+
+                if (status) {
+                    status.textContent = 'Mise à jour en cours...';
+                }
+
+                input.form.requestSubmit();
             }, 700);
+        });
+    });
+
+    document.querySelectorAll('form').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            const bouton = form.querySelector('button[type="submit"]');
+
+            if (bouton) {
+                bouton.disabled = true;
+                bouton.textContent = 'Traitement en cours...';
+            }
         });
     });
 });
 </script>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+
+    <nav aria-label="Fil d'Ariane" class="muted">
+        <a href="{{ base_url }}">Accueil</a> /
+        <span aria-current="page">Mon panier</span>
+    </nav>
+
+    <h1>Mon panier</h1>
+
+    {% if error %}
+        <p class="error" role="alert">⚠️ {{ error }}</p>
+    {% endif %}
+
+    {% if articles is empty %}
+        <p>Votre panier est vide.</p>
+        <p>Découvrez notre catalogue pour trouver des jouets qui vous plaisent.</p>
+        <a href="{{ base_url }}jouets">Découvrir les jouets</a>
+
+    {% else %}
+        <table class="panier-table">
+            <thead>
+                <tr>
+                    <th>Jouet</th>
+                    <th>Prix unitaire</th>
+                    <th>Quantité</th>
+                    <th>Sous-total</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for article in articles %}
+                    <tr>
+                        <td>{{ article.nom }}</td>
+
+                        <td>
+                            {{ article.prix|number_format(0, ',', ' ') }} Ar
+                        </td>
+
+                        <td>
+                            <form method="POST"
+                                  action="{{ base_url }}panier/modifier"
+                                  class="quantity-form">
+
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="jouet_id" value="{{ article.jouet_id }}">
+
+                                <input
+                                    type="number"
+                                    name="quantite"
+                                    value="{{ article.quantite }}"
+                                    min="1"
+                                    max="{{ article.stock }}"
+                                    data-price="{{ article.prix }}"
+                                    class="quantity-input"
+                                    aria-label="Quantité de {{ article.nom }}"
+                                    required
+                                >
+
+                                <span class="quantity-status" aria-live="polite"></span>
+                            </form>
+                        </td>
+
+                        <td>
+                            <span
+                                class="subtotal"
+                                data-quantity="{{ article.quantite }}"
+                                data-price="{{ article.prix }}"
+                            >
+                                {{ article.sous_total|number_format(0, ',', ' ') }}
+                            </span> Ar
+                        </td>
+
+                        <td>
+                            <form method="POST" action="{{ base_url }}panier/retirer">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="jouet_id" value="{{ article.jouet_id }}">
+
+                                <button type="submit">
+                                    Retirer
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p>
+            <a href="{{ base_url }}jouets">← Continuer mes achats</a>
+        </p>
+
+        <div class="panier-bar">
+            <div class="panier-total">
+                Total :
+                <strong>
+                    <span id="cart-total" data-total="{{ total }}">
+                        {{ total|number_format(0, ',', ' ') }}
+                    </span> Ar
+                </strong>
+            </div>
+
+            <a href="{{ base_url }}commandes/paiement" class="btn-solid">
+                Passer la commande
+            </a>
+        </div>
+    {% endif %}
+</div>
 {% endblock %}

@@ -122,6 +122,8 @@ class ClientAdminController
         }
 
         $id = $this->clients->creerGestion($data);
+
+        $this->session->set('flash_succes', 'Le client a été ajouté avec succès.');
         $this->redirect('clients/' . $id);
     }
 
@@ -174,6 +176,8 @@ class ClientAdminController
         }
 
         $this->clients->modifier($client['id'], $data);
+
+        $this->session->set('flash_succes', 'Le client a été modifié avec succès.');
         $this->redirect('clients/' . $client['id']);
     }
 
@@ -217,6 +221,7 @@ class ClientAdminController
 
         $raison = $this->raisonBlocage($client['id']);
         if ($raison === null && $this->clients->supprimer($client['id'])) {
+            $this->session->set('flash_succes', 'Le client a été déplacé dans la corbeille.');
             $this->redirect('clients');
             return;
         }
@@ -247,6 +252,7 @@ class ClientAdminController
 
         $this->clients->restaurer((int) $id);
 
+        $this->session->set('flash_succes', 'Le client a été restauré avec succès.');
         $this->redirect('clients/corbeille');
     }
 
@@ -266,6 +272,7 @@ class ClientAdminController
             return;
         }
 
+        $this->session->set('flash_succes', 'Le client a été supprimé définitivement.');
         $this->redirect('clients/corbeille');
     }
 
@@ -303,6 +310,13 @@ class ClientAdminController
     private function render(string $template, array $data): void
     {
         $data['csrf_token'] = $this->csrf->token();
+
+        $data['flash_succes'] = $this->session->get('flash_succes');
+        $data['flash_erreur'] = $this->session->get('flash_erreur');
+
+        $this->session->delete('flash_succes');
+        $this->session->delete('flash_erreur');
+
         $this->app->render($template, $data);
     }
 

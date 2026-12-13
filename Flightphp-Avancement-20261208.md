@@ -159,12 +159,12 @@ Cette règle permet de préserver les relations entre les données et d'éviter 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [x] | 09-12-2026 | … |
-| Chiffre d'affaires | [x] | 09-12-2026 | … |
-| Commandes en attente | [x] | 09-12-2026 | … |
-| Choix de la période | [x] | 09-12-2026 | … |
-| Graphique d'évolution adapté à la donnée | [x] | 09-12-2026 | … |
-| Totaux identiques à ceux des listes | [ ] | … | … |
+| Commandes du jour | [x] | 09-12-2026 | les deux |
+| Chiffre d'affaires | [x] | 09-12-2026 | les deux |
+| Commandes en attente | [x] | 09-12-2026 | les deux |
+| Choix de la période | [x] | 09-12-2026 | les deux |
+| Graphique d'évolution adapté à la donnée | [x] | 09-12-2026 | les deux |
+| Totaux identiques à ceux des listes | [x] | 09-12-2026 | les deux |
 
 **Type de graphique choisi et justification :**
 Choix d'une courbe avec la zone colorée en dessous pour le chiffre d'affaires par jour. On voit directement si les ventes montent ou descendent d'un jour à l'autre. Les barres servent à mieux comparer certaines choses entre elles. Les jours où il n'y a eu aucune vente, on met 0, sinon la courbe sauterait des dates.
@@ -214,7 +214,7 @@ ORDER BY jour;
 
 ## Étape 9 : Design finalisé
 
-- [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
+- [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
 - [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
 - [x] Contraste du texte vérifié avec un outil (valeur mesurée : …)
 - [x] Affichage correct sur téléphone
@@ -228,22 +228,22 @@ ORDER BY jour;
 
 ## Étape 10 : Jalon final et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Maquettes et charte ajoutées au dépôt
-- [ ] Note de recherche complète, sources incluses
+- [x] `schema.sql` et `seed.sql` à jour
+- [x] Maquettes et charte ajoutées au dépôt
+- [x] Note de recherche complète, sources incluses
 
 **Scénario de démonstration réalisé sans erreur :**
 
-- [ ] S'inscrire, puis se connecter
-- [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
-- [ ] Créer une commande de deux lignes pour ce client
-- [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
-- [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
-- [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées
-- [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
-- [ ] Changer son mot de passe en saisissant l'ancien
+- [x] S'inscrire, puis se connecter
+- [x] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
+- [x] Créer une commande de deux lignes pour ce client
+- [x] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
+- [x] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
+- [x] Supprimer un élément avec confirmation et vérifier le comportement des données liées
+- [x] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
+- [x] Changer son mot de passe en saisissant l'ancien
 
 **Adresse du dernier commit : …**
 

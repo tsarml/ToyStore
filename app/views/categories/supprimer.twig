@@ -4,6 +4,11 @@
 
 {% block body %}
 <div class="card">
+<nav aria-label="Fil d’Ariane" class="muted">
+    <a href="{{ base_url }}">Accueil</a> /
+    <a href="{{ base_url }}categories">Catégories</a> /
+    <span aria-current="page">Supprimer une catégorie</span>
+</nav>
     <h1>Supprimer une catégorie</h1>
 
     <p>Catégorie : <strong>{{ categorie.nom }}</strong></p>

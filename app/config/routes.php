@@ -36,6 +36,7 @@ $router->group('', function (Router $router) use ($config) {
 
         // Catalogue public
         $router->get('/jouets', [JouetController::class, 'index']);
+        $router->get('/jouets/nouveau', [JouetController::class, 'nouveau']);
         $router->get('/jouets/@id:[0-9]+', [JouetController::class, 'show']);
         $router->get('/jouets/suggestions', [JouetController::class, 'suggestions']);
         // Administration des jouets

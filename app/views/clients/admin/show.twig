@@ -33,7 +33,6 @@
     .badge.ok { background: rgba(129,178,154,.3); color: var(--sage-dark); }
     .badge.no { background: rgba(242,204,143,.5); color: var(--espresso); }
 
-    /* Popup sans JavaScript : ouvert quand l'URL finit par #cmd-ID */
     .modal { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(62,39,35,.6); align-items: center; justify-content: center; padding: 1rem; }
     .modal:target { display: flex; }
     .modal-bg { position: absolute; inset: 0; }
@@ -49,6 +48,13 @@
 
 {% block body %}
 <div class="card">
+
+    <nav aria-label="Fil d’Ariane" class="muted">
+        <a href="{{ base_url }}">Accueil</a> /
+        <a href="{{ base_url }}clients">Clients</a> /
+        <span aria-current="page">{{ client.nom }}</span>
+    </nav>
+
     <div class="profil">
         <div class="avatar">
             {% if client.image is defined and client.image %}
@@ -57,6 +63,7 @@
                 {{ client.nom|slice(0, 1)|upper }}
             {% endif %}
         </div>
+
         <div>
             <h1>{{ client.nom }}</h1>
             <span class="muted">Compte client · rôle : {{ client.role }}</span>
@@ -64,13 +71,32 @@
     </div>
 
     <div class="infos">
-        <div class="info"><small>Téléphone</small>{{ client.telephone ?: '—' }}</div>
-        <div class="info"><small>E-mail</small>{{ client.email }}</div>
-        <div class="info"><small>Adresse</small>{{ client.adresse ?: '—' }}</div>
-        <div class="info"><small>Modes de paiement</small>
+        <div class="info">
+            <small>Téléphone</small>
+            {{ client.telephone ?: '—' }}
+        </div>
+
+        <div class="info">
+            <small>E-mail</small>
+            {{ client.email }}
+        </div>
+
+        <div class="info">
+            <small>Adresse</small>
+            {{ client.adresse ?: '—' }}
+        </div>
+
+        <div class="info">
+            <small>Modes de paiement</small>
             {% if modes %}
-                <div class="chips">{% for m in modes %}<span class="chip">{{ m }}</span>{% endfor %}</div>
-            {% else %}—{% endif %}
+                <div class="chips">
+                    {% for m in modes %}
+                        <span class="chip">{{ m }}</span>
+                    {% endfor %}
+                </div>
+            {% else %}
+                —
+            {% endif %}
         </div>
     </div>
 
@@ -87,42 +113,83 @@
 
     <table>
         <thead>
-            <tr><th>N°</th><th>Date</th><th>Mode de paiement</th><th>Paiement</th><th>Livraison</th><th class="num">Total</th></tr>
+            <tr>
+                <th>N°</th>
+                <th>Date</th>
+                <th>Mode de paiement</th>
+                <th>Paiement</th>
+                <th>Livraison</th>
+                <th class="num">Total</th>
+            </tr>
         </thead>
+
         <tbody>
         {% for c in commandes %}
             <tr>
                 <td><a class="row-link" href="#cmd-{{ c.id }}">#{{ c.id }}</a></td>
                 <td>{{ c.created_at ? c.created_at|slice(0, 10) : '—' }}</td>
                 <td>{{ c.mode_paiement ?: '—' }}</td>
-                <td><span class="badge {{ c.paye ? 'ok' : 'no' }}">{{ c.paye ? 'Payé' : 'Non payé' }}</span></td>
-                <td><span class="badge {{ c.livre ? 'ok' : 'no' }}">{{ c.livre ? 'Livré' : 'Non livré' }}</span></td>
+                <td>
+                    <span class="badge {{ c.paye ? 'ok' : 'no' }}">
+                        {{ c.paye ? 'Payé' : 'Non payé' }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge {{ c.livre ? 'ok' : 'no' }}">
+                        {{ c.livre ? 'Livré' : 'Non livré' }}
+                    </span>
+                </td>
                 <td class="num">{{ c.total|number_format(2, ',', ' ') }} €</td>
             </tr>
         {% else %}
-            <tr><td colspan="6" class="muted">Ce client n'a pas encore passé de commande.</td></tr>
+            <tr>
+                <td colspan="6" class="muted">
+                    Ce client n'a pas encore passé de commande.
+                </td>
+            </tr>
         {% endfor %}
         </tbody>
     </table>
 </div>
 
-{# Une popup par commande #}
 {% for c in commandes %}
 <div class="modal" id="cmd-{{ c.id }}">
     <a class="modal-bg" href="#" aria-label="Fermer"></a>
+
     <div class="modal-box">
         <a class="modal-close" href="#" aria-label="Fermer">✕</a>
+
         <h2>Commande #{{ c.id }}</h2>
         <p class="muted">{{ c.created_at ?: '' }}</p>
 
         <div class="recap">
-            <div class="info"><small>Mode de paiement</small>{{ c.mode_paiement ?: '—' }}</div>
-            <div class="info"><small>Statut</small>{{ c.statut ?: '—' }}</div>
-            <div class="info"><small>Paiement</small><span class="badge {{ c.paye ? 'ok' : 'no' }}">{{ c.paye ? 'Payé' : 'Non payé' }}</span></div>
-            <div class="info"><small>Livraison</small><span class="badge {{ c.livre ? 'ok' : 'no' }}">{{ c.livre ? 'Livré' : 'Non livré' }}</span></div>
+            <div class="info">
+                <small>Mode de paiement</small>
+                {{ c.mode_paiement ?: '—' }}
+            </div>
+
+            <div class="info">
+                <small>Statut</small>
+                {{ c.statut ?: '—' }}
+            </div>
+
+            <div class="info">
+                <small>Paiement</small>
+                <span class="badge {{ c.paye ? 'ok' : 'no' }}">
+                    {{ c.paye ? 'Payé' : 'Non payé' }}
+                </span>
+            </div>
+
+            <div class="info">
+                <small>Livraison</small>
+                <span class="badge {{ c.livre ? 'ok' : 'no' }}">
+                    {{ c.livre ? 'Livré' : 'Non livré' }}
+                </span>
+            </div>
         </div>
 
         <h3>Articles</h3>
+
         {% for l in lignes[c.id]|default([]) %}
             <div class="ligne">
                 <span>{{ l.quantite }} × {{ l.nom }}</span>
@@ -132,7 +199,10 @@
             <p class="muted">Aucun article enregistré.</p>
         {% endfor %}
 
-        <div class="total"><span>Total</span><span>{{ c.total|number_format(2, ',', ' ') }} €</span></div>
+        <div class="total">
+            <span>Total</span>
+            <span>{{ c.total|number_format(2, ',', ' ') }} €</span>
+        </div>
     </div>
 </div>
 {% endfor %}

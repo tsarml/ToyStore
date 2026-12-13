@@ -52,14 +52,16 @@ class CategorieController
 
     public function nouveau(): void
     {
-        if (!$this->exigerAdmin()) return;
+        if (!$this->exigerAdmin())
+            return;
 
         $this->formulaire([], [], 'Ajouter une catégorie', 'categories', true);
     }
 
     public function creer(): void
     {
-        if (!$this->exigerAdmin() || !$this->verifierCsrf()) return;
+        if (!$this->exigerAdmin() || !$this->verifierCsrf())
+            return;
 
         $data = $this->formData();
         $errors = $this->categories->valider($data);
@@ -76,12 +78,15 @@ class CategorieController
         }
 
         $this->categories->creer($data);
+
+        $this->session->set('flash_succes', 'La catégorie a été ajoutée avec succès.');
         $this->redirect('categories');
     }
 
     public function modifierForm($id): void
     {
-        if (!$this->exigerAdmin()) return;
+        if (!$this->exigerAdmin())
+            return;
 
         $categorie = $this->categories->trouver((int) $id);
 
@@ -101,7 +106,8 @@ class CategorieController
 
     public function modifier($id): void
     {
-        if (!$this->exigerAdmin() || !$this->verifierCsrf()) return;
+        if (!$this->exigerAdmin() || !$this->verifierCsrf())
+            return;
 
         $categorie = $this->categories->trouver((int) $id);
 
@@ -127,12 +133,15 @@ class CategorieController
         }
 
         $this->categories->modifier($categorie['id'], $data);
+
+        $this->session->set('flash_succes', 'La catégorie a été modifiée avec succès.');
         $this->redirect('categories');
     }
 
     public function supprimerForm($id): void
     {
-        if (!$this->exigerAdmin()) return;
+        if (!$this->exigerAdmin())
+            return;
 
         $categorie = $this->categories->trouver((int) $id);
 
@@ -149,7 +158,8 @@ class CategorieController
 
     public function supprimer($id): void
     {
-        if (!$this->exigerAdmin() || !$this->verifierCsrf()) return;
+        if (!$this->exigerAdmin() || !$this->verifierCsrf())
+            return;
 
         $categorie = $this->categories->trouver((int) $id);
 
@@ -166,12 +176,14 @@ class CategorieController
             return;
         }
 
+        $this->session->set('flash_succes', 'La catégorie a été déplacée dans la corbeille.');
         $this->redirect('categories');
     }
 
     public function corbeille(): void
     {
-        if (!$this->exigerAdmin()) return;
+        if (!$this->exigerAdmin())
+            return;
 
         $this->render('categories/corbeille', [
             'categories' => $this->categories->listerSupprimees(),
@@ -180,14 +192,17 @@ class CategorieController
 
     public function supprimerDefinitivement($id): void
     {
-        if (!$this->exigerAdmin() || !$this->verifierCsrf()) return;
+        if (!$this->exigerAdmin() || !$this->verifierCsrf())
+            return;
 
         if (!$this->categories->supprimerDefinitivement((int) $id)) {
             $this->app->halt(409, 'Suppression définitive impossible : des jouets sont encore liés à cette catégorie.');
             return;
         }
 
+        $this->session->set('flash_succes', 'La catégorie a été supprimée définitivement.');
         $this->redirect('categories/corbeille');
+
     }
 
 
@@ -210,6 +225,13 @@ class CategorieController
     private function render(string $template, array $data): void
     {
         $data['csrf_token'] = $this->csrf->token();
+
+        $data['flash_succes'] = $this->session->get('flash_succes');
+        $data['flash_erreur'] = $this->session->get('flash_erreur');
+
+        $this->session->delete('flash_succes');
+        $this->session->delete('flash_erreur');
+
         $this->app->render($template, $data);
     }
 
