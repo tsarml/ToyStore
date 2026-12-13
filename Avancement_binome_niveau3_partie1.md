@@ -22,11 +22,11 @@
 
 ## Prérequis : niveau 2 validé
 
-- [ ] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
-- [ ] Tri, recherche et filtres fonctionnent côté serveur
-- [ ] La suppression logique (`deleted_at`) fonctionne
-- [ ] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
-- [ ] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
+- [x] Produits, commandes et lignes de commande fonctionnent, avec le total recalculé
+- [x] Tri, recherche et filtres fonctionnent côté serveur
+- [x] La suppression logique (`deleted_at`) fonctionne
+- [x] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
+- [x] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
 **Points du niveau 2 encore fragiles à corriger avant de continuer :** …
 
@@ -49,13 +49,13 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 13-12-2026 | ETU 2|
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 13-12-2026 | ETU 2|
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 13-12-2026 | ETU 2 |
+| Page de saisie du nouveau mot de passe | [x]   | 13-12-2026 | ETU 2 |
+| Jeton à usage unique, invalidé après emploi | [x] | 13-12-2026 | les deux|
+| Message identique que le compte existe ou non | [x] | 13-12-2026 | les deux |
+| Limite du nombre de demandes par adresse ou par période | [x] | 13-12-2026 | les deux |
 
 **Choix à justifier :**
 
