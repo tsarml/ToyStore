@@ -4,9 +4,17 @@
 
 {% block body %}
 <div class="card">
+    <nav aria-label="Fil d'Ariane" class="muted">
+        <a href="{{ base_url }}">Accueil</a> /
+        <a href="{{ base_url }}categories">Catégories</a> /
+        <span aria-current="page">{{ titre }}</span>
+    </nav>
+
     <h1>{{ titre }}</h1>
 
-    <form method="POST" action="{{ base_url }}{{ action }}">
+    <form method="POST" action="{{ base_url }}{{ action }}"
+          onsubmit="const bouton = this.querySelector('button[type=submit]'); if (bouton) { bouton.disabled = true; bouton.textContent = 'Enregistrement en cours...'; }">
+
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
         <div>
@@ -21,7 +29,7 @@
             >
 
             {% if errors.nom is defined %}
-                <p>{{ errors.nom }}</p>
+                <p role="alert">{{ errors.nom }}</p>
             {% endif %}
         </div>
 

@@ -1,3 +1,4 @@
+
 {% extends 'layout.twig' %}
 
 {% block title %}{{ jouet.nom }} — ToyStore{% endblock %}
@@ -6,55 +7,203 @@
 
 {% block head %}
 <style nonce="{{ csp_nonce }}">
-    .actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap; align-items: center; }
+    .actions {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+        flex-wrap: wrap;
+        align-items: center;
+    }
 
-    /* Le jouet est posé sur un plateau de carton, la photo collée avec du scotch */
-    .fiche-visuel { position: relative; display: flex; align-items: center; justify-content: center; margin: 12px 0 1.2rem; padding: 14px; border-radius: 20px; box-shadow: 0 3px 0 var(--carton-bord); }
-    .fiche-visuel .photo-collee { width: 100%; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 6rem; background: #FFFCF6; }
-    .fiche-visuel img { width: 100%; height: 100%; object-fit: cover; }
-    .pastille { position: absolute; top: 1.6rem; right: 1.6rem; z-index: 3; }
-    .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
-    .tag { padding: 0.2rem 0.75rem; border-radius: 999px; font-size: 0.85rem; font-weight: 800; color: var(--text); }
+    /* Photo du jouet posée sur un plateau de carton */
+    .fiche-visuel {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 12px 0 1.2rem;
+        padding: 14px;
+        border-radius: 20px;
+        box-shadow: 0 3px 0 var(--carton-bord);
+    }
+
+    .photo-collee {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        font-size: 6rem;
+        background: #FFFCF6;
+    }
+
+    .photo-collee img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .pastille {
+        position: absolute;
+        top: 1.6rem;
+        right: 1.6rem;
+        z-index: 3;
+    }
+
+    .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .tag {
+        padding: 0.2rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: var(--text);
+    }
+
     .tag.menthe { background: var(--menthe); }
     .tag.jaune { background: var(--jaune); }
-    .fiche-titre { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
-    .fiche-titre h1 { margin: 0.25rem 0; }
-    .fiche-prix { margin: 0; font-size: 1.6rem; font-weight: 800; white-space: nowrap; }
 
-    /* Quantité + bouton d'ajout */
-    .barre-achat { margin-top: 1.5rem; display: flex; gap: 0.75rem; align-items: center; }
-    .stepper { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem; border: 2px solid var(--carton-bord); border-radius: 999px; background: var(--kraft); }
-    .stepper button { width: 40px; height: 40px; border: 0; border-radius: 999px; background: #fff; color: var(--text); font-size: 1.2rem; font-weight: 800; cursor: pointer; }
+    .fiche-titre {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .fiche-titre h1 { margin: 0.25rem 0; }
+
+    .fiche-prix {
+        margin: 0;
+        font-size: 1.6rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .barre-achat {
+        margin-top: 1.5rem;
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border: 2px solid var(--carton-bord);
+        border-radius: 999px;
+        background: var(--kraft);
+    }
+
+    .stepper button {
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 999px;
+        background: #fff;
+        color: var(--text);
+        font-size: 1.2rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
     .stepper button:hover { background: var(--bleu-pale); }
-    .stepper input { width: 3rem; padding: 0; border: 0; border-radius: 0; background: transparent; text-align: center; font-weight: 800; color: var(--text); -moz-appearance: textfield; }
+
+    .stepper input {
+        width: 3rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        text-align: center;
+        font-weight: 800;
+        color: var(--text);
+        -moz-appearance: textfield;
+    }
+
     .stepper input:focus { box-shadow: none; }
-    .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-    .btn-ajouter { flex: 1; min-height: 48px; }
+
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .btn-ajouter {
+        flex: 1;
+        min-height: 48px;
+    }
 
     @media (max-width: 760px) {
-        /* La barre d'achat reste collée en bas de l'écran, à la place des onglets */
         .barre-achat {
-            position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; margin: 0;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 35;
+            margin: 0;
             padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
-            background: rgba(255, 252, 246, 0.97); border-top: 2px solid var(--carton-bord);
+            background: rgba(255, 252, 246, 0.97);
+            border-top: 2px solid var(--carton-bord);
         }
-        .fiche-visuel .photo-collee { font-size: 5rem; }
+
+        .photo-collee { font-size: 5rem; }
     }
 </style>
 {% endblock %}
 
 {% block body %}
-{% set emojis = {'Peluches': '🧸', 'Puzzles': '🧩', 'Voitures': '🚗', 'Voitures et véhicules': '🚗', 'Poupées': '🎎', 'Jeux de construction': '🧱', 'Jeux de société': '🎲', 'Trains et circuits': '🚂', 'Robots': '🤖', 'Ballons et balles': '⚽', 'Peinture et dessin': '🎨', 'Jeux de cartes': '🃏', 'Instruments de musique': '🎵', 'Cerfs-volants': '🪁', 'Avions et hélicoptères': '✈️', 'Bateaux': '⛵', 'Jeux de plage': '🏖️'} %}
+
+{% set emojis = {
+    'Peluches': '🧸',
+    'Puzzles': '🧩',
+    'Voitures': '🚗',
+    'Voitures et véhicules': '🚗',
+    'Poupées': '🎎',
+    'Jeux de construction': '🧱',
+    'Jeux de société': '🎲',
+    'Trains et circuits': '🚂',
+    'Robots': '🤖',
+    'Ballons et balles': '⚽',
+    'Peinture et dessin': '🎨',
+    'Jeux de cartes': '🃏',
+    'Instruments de musique': '🎵',
+    'Cerfs-volants': '🪁',
+    'Avions et hélicoptères': '✈️',
+    'Bateaux': '⛵',
+    'Jeux de plage': '🏖️'
+} %}
 
 <div class="card">
+
+    {# Fil d'Ariane #}
+    <nav aria-label="Fil d’Ariane" class="muted">
+        <a href="{{ base_url }}">Accueil</a> /
+        <a href="{{ base_url }}jouets">Jouets</a> /
+        <span aria-current="page">{{ jouet.nom }}</span>
+    </nav>
+
+    {# Photo du jouet sur son plateau en carton #}
     <div class="fiche-visuel carton scotch">
         <div class="photo-collee">
             {% if jouet.image %}
-                <img src="{{ jouet.image starts with 'http' ? jouet.image : base_url ~ 'images/jouets/' ~ jouet.image }}" alt="{{ jouet.nom }}">
+                <img
+                    src="{{ jouet.image starts with 'http' ? jouet.image : base_url ~ 'images/jouets/' ~ jouet.image }}"
+                    alt="{{ jouet.nom }}"
+                >
             {% else %}
                 {{ emojis[jouet.categorie] ?? '🧸' }}
             {% endif %}
         </div>
+
         {% if jouet.stock <= 0 %}
             <span class="pastille statut rupture">Rupture de stock</span>
         {% elseif jouet.stock <= 5 %}
@@ -64,57 +213,105 @@
         {% endif %}
     </div>
 
+    {# Catégorie et référence #}
     <div class="tags">
-        {% if jouet.categorie %}<span class="tag menthe">{{ jouet.categorie }}</span>{% endif %}
-        {% if jouet.reference %}<span class="tag jaune">Réf. {{ jouet.reference }}</span>{% endif %}
+        {% if jouet.categorie %}
+            <span class="tag menthe">{{ jouet.categorie }}</span>
+        {% endif %}
+
+        {% if jouet.reference %}
+            <span class="tag jaune">Réf. {{ jouet.reference }}</span>
+        {% endif %}
     </div>
 
+    {# Informations du jouet #}
     <div class="fiche-titre">
         <h1>{{ jouet.nom }}</h1>
-        <p class="fiche-prix">{{ jouet.prix|number_format(0, ',', ' ') }} Ar</p>
+        <p class="fiche-prix">
+            {{ jouet.prix|number_format(0, ',', ' ') }} Ar
+        </p>
     </div>
 
     {% if jouet.description %}
         <p>{{ jouet.description }}</p>
     {% endif %}
 
-    <p class="muted">{{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}</p>
+    <p class="muted">
+        {{ jouet.stock > 0 ? 'En stock : ' ~ jouet.stock : 'Rupture de stock' }}
+    </p>
 
+    {# Ajout au panier #}
     {% if jouet.stock > 0 %}
         <form class="barre-achat" method="POST" action="{{ base_url }}panier/ajouter">
+
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="jouet_id" value="{{ jouet.id }}">
 
             <div class="stepper">
-                <button type="button" data-delta="-1" aria-label="Diminuer la quantité">−</button>
-                <input type="number" id="quantite" name="quantite" value="1" min="1" max="{{ jouet.stock }}" inputmode="numeric" aria-label="Quantité" required>
-                <button type="button" data-delta="1" aria-label="Augmenter la quantité">+</button>
+                <button
+                    type="button"
+                    data-delta="-1"
+                    aria-label="Diminuer la quantité"
+                >−</button>
+
+                <input
+                    type="number"
+                    id="quantite"
+                    name="quantite"
+                    value="1"
+                    min="1"
+                    max="{{ jouet.stock }}"
+                    inputmode="numeric"
+                    aria-label="Quantité"
+                    required
+                >
+
+                <button
+                    type="button"
+                    data-delta="1"
+                    aria-label="Augmenter la quantité"
+                >+</button>
             </div>
 
-            <button class="btn-1 btn-ajouter" type="submit">Ajouter au panier</button>
+            <button class="btn-1 btn-ajouter" type="submit">
+                Ajouter au panier
+            </button>
         </form>
     {% endif %}
 
+    {# Actions disponibles #}
     <div class="actions">
-        <a class="btn-3" href="{{ base_url }}jouets">Retour aux jouets</a>
+        <a class="btn-3" href="{{ base_url }}jouets">
+            Retour aux jouets
+        </a>
 
         {% if is_admin %}
-            <a class="btn-2" href="{{ base_url }}jouets/{{ jouet.id }}/modifier">Modifier</a>
-            <a class="btn-2 danger" href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">Supprimer</a>
+            <a class="btn-2" href="{{ base_url }}jouets/{{ jouet.id }}/modifier">
+                Modifier
+            </a>
+
+            <a class="btn-2 danger" href="{{ base_url }}jouets/{{ jouet.id }}/supprimer">
+                Supprimer
+            </a>
         {% endif %}
     </div>
+
 </div>
 
 <script nonce="{{ csp_nonce }}">
     const champQuantite = document.getElementById('quantite');
+
     if (champQuantite) {
         document.querySelectorAll('.stepper button').forEach(function (bouton) {
             bouton.addEventListener('click', function () {
                 const max = Number(champQuantite.max) || 1;
-                const valeur = (Number(champQuantite.value) || 1) + Number(bouton.dataset.delta);
+                const valeur = (Number(champQuantite.value) || 1)
+                    + Number(bouton.dataset.delta);
+
                 champQuantite.value = Math.max(1, Math.min(max, valeur));
             });
         });
     }
 </script>
+
 {% endblock %}

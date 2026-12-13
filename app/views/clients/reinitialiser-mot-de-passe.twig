@@ -1,0 +1,80 @@
+{% extends 'clients/auth-layout.twig' %}
+
+{% block title %}Réinitialiser le mot de passe — ToyStore{% endblock %}
+
+{% block auth_contenu %}
+    {% if success %}
+
+        <h1>Mot de passe modifié !</h1>
+
+        <p class="notice" role="status">
+            {{ success }}
+        </p>
+
+        <p class="auth-foot">
+            <a href="{{ base_url }}connexion">Se connecter</a>
+        </p>
+
+    {% elseif not valide %}
+
+        <h1>Lien indisponible</h1>
+
+        <div class="error">
+            {{ errors.token|default('Ce lien est invalide, expiré ou a déjà été utilisé.') }}
+        </div>
+
+        <p class="auth-foot">
+            <a href="{{ base_url }}mot-de-passe-oublie">
+                Demander un nouveau lien
+            </a>
+        </p>
+
+    {% else %}
+
+        <h1>Nouveau mot de passe</h1>
+
+        <p class="muted">
+            Choisissez un nouveau mot de passe pour votre compte.
+        </p>
+
+        {% if errors.mot_de_passe %}
+            <div class="error">{{ errors.mot_de_passe }}</div>
+        {% endif %}
+
+        {% if errors.confirmation %}
+            <div class="error">{{ errors.confirmation }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ base_url }}reinitialiser-mot-de-passe">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="token" value="{{ token }}">
+
+            <label for="mot_de_passe">Nouveau mot de passe</label>
+
+            <input
+                id="mot_de_passe"
+                name="mot_de_passe"
+                type="password"
+                autocomplete="new-password"
+                minlength="8"
+                required
+            >
+
+            <label for="confirmation">Confirmer le mot de passe</label>
+
+            <input
+                id="confirmation"
+                name="confirmation"
+                type="password"
+                autocomplete="new-password"
+                minlength="8"
+                required
+            >
+
+            <button type="submit" class="btn-submit">
+                Réinitialiser →
+            </button>
+        </form>
+
+    {% endif %}
+{% endblock %}

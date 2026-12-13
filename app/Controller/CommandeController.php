@@ -95,11 +95,16 @@ class CommandeController
 
             $recu = $this->commandes->details($commandeId, $clientId);
 
+            $this->session->set('flash_succes', 'Votre commande a été enregistrée avec succès.');
+
             $this->app->render('commandes/confirmation', [
                 'commande_id' => $commandeId,
                 'paye' => $recu['paye'],
                 'reste' => $recu['reste'],
+                'flash_succes' => $this->session->get('flash_succes'),
             ]);
+
+            $this->session->delete('flash_succes');
         } catch (InvalidArgumentException | RuntimeException $e) {
             $articles = $this->panier->contenu($clientId);
 
@@ -155,10 +160,10 @@ class CommandeController
             return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) === 1 ? $v : '';
         };
         $filtres = [
-            'statut'     => $statut,
+            'statut' => $statut,
             'date_debut' => $date($query['date_debut'] ?? ''),
-            'date_fin'   => $date($query['date_fin'] ?? ''),
-            'q'          => $isAdmin ? trim((string) ($query['q'] ?? '')) : '',
+            'date_fin' => $date($query['date_fin'] ?? ''),
+            'q' => $isAdmin ? trim((string) ($query['q'] ?? '')) : '',
         ];
 
         $tri = (string) ($query['sort'] ?? 'id');
@@ -181,6 +186,12 @@ class CommandeController
             }
         }
 
+        $flashSucces = $this->session->get('flash_succes');
+        $flashErreur = $this->session->get('flash_erreur');
+
+        $this->session->delete('flash_succes');
+        $this->session->delete('flash_erreur');
+
         $this->app->render('commandes/historique', [
             'nb_commandes' => count($commandes),
             'ca_total' => $ca,
@@ -193,6 +204,8 @@ class CommandeController
             'tri' => $tri,
             'ordre' => $ordre,
             'statuts' => CommandeService::STATUTS,
+            'flash_succes' => $flashSucces,
+            'flash_erreur' => $flashErreur,
         ]);
     }
 
@@ -223,11 +236,19 @@ class CommandeController
             return;
         }
 
+        $flashSucces = $this->session->get('flash_succes');
+        $flashErreur = $this->session->get('flash_erreur');
+
+        $this->session->delete('flash_succes');
+        $this->session->delete('flash_erreur');
+
         $this->app->render('commandes/detail', array_merge($donnees, [
             'is_admin' => $isAdmin,
             'csrf_token' => $this->csrf->token(),
             'modes' => $this->commandes->modesPaiement(),
             'error' => $erreur,
+            'flash_succes' => $flashSucces,
+            'flash_erreur' => $flashErreur,
         ]));
     }
 
@@ -254,6 +275,8 @@ class CommandeController
                 (int) ($data['mode_paiement_id'] ?? 0),
                 $this->lireMontant($data['montant'] ?? null) ?? 0.0
             );
+
+            $this->session->set('flash_succes', 'Le paiement a été enregistré avec succès.');
 
             $this->redirect('commandes/' . (int) $id);
         } catch (InvalidArgumentException | RuntimeException $e) {
@@ -284,6 +307,8 @@ class CommandeController
                 (int) $ligne,
                 (int) ($data['quantite'] ?? -1)
             );
+
+            $this->session->set('flash_succes', 'La quantité du jouet a été modifiée avec succès.');
 
             $this->redirect('commandes/' . (int) $id);
         } catch (InvalidArgumentException | RuntimeException $e) {
@@ -346,6 +371,7 @@ class CommandeController
 
         try {
             $this->commandes->annuler((int) $id);
+            $this->session->set('flash_succes', 'La commande a été annulée avec succès.');
             $this->app->redirect($this->config->baseUrl() . 'commandes');
         } catch (RuntimeException $e) {
             $this->app->halt(400, $e->getMessage());
@@ -369,6 +395,7 @@ class CommandeController
 
         try {
             $this->commandes->marquerLivree((int) $id);
+            $this->session->set('flash_succes', 'La commande a été marquée comme livrée.');
             $this->app->redirect($this->config->baseUrl() . 'commandes');
         } catch (RuntimeException $e) {
             $this->app->halt(400, $e->getMessage());

@@ -306,6 +306,17 @@
 
     {% block main %}
     <main class="container">
+    {% if flash_succes is defined and flash_succes %}
+    <div class="card" role="status" style="border-left: 5px solid var(--sage-dark);">
+        ✔️ {{ flash_succes }}
+    </div>
+{% endif %}
+
+{% if flash_erreur is defined and flash_erreur %}
+    <div class="card" role="alert" style="border-left: 5px solid var(--danger);">
+        ⚠️ {{ flash_erreur }}
+    </div>
+{% endif %}
         {% block body %}{% endblock %}
     </main>
     {% endblock %}

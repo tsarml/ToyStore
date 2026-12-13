@@ -127,6 +127,7 @@ class JouetController
         }
 
         $id = $this->jouets->creer($data);
+        $this->session->set('flash_succes', 'Le jouet a été ajouté avec succès.');
         $this->redirect('jouets/' . $id);
     }
 
@@ -180,6 +181,7 @@ class JouetController
         }
 
         $this->jouets->modifier($jouet['id'], $data);
+        $this->session->set('flash_succes', 'Le jouet a été modifié avec succès.');
         $this->redirect('jouets/' . $jouet['id']);
     }
 
@@ -220,7 +222,7 @@ class JouetController
             ]);
             return;
         }
-
+        $this->session->set('flash_succes', 'Le jouet a été déplacé dans la corbeille.');
         $this->redirect('jouets');
     }
 
@@ -246,6 +248,7 @@ class JouetController
 
         $this->jouets->restaurer((int) $id);
 
+        $this->session->set('flash_succes', 'Le jouet a été restauré avec succès.');
         $this->redirect('jouets/corbeille');
     }
 
@@ -259,6 +262,7 @@ class JouetController
             return;
         }
 
+        $this->session->set('flash_succes', 'Le jouet a été supprimé définitivement.');
         $this->redirect('jouets/corbeille');
     }
 
@@ -283,6 +287,13 @@ class JouetController
     private function render(string $template, array $data): void
     {
         $data['csrf_token'] = $this->csrf->token();
+
+        $data['flash_succes'] = $this->session->get('flash_succes');
+        $data['flash_erreur'] = $this->session->get('flash_erreur');
+
+        $this->session->delete('flash_succes');
+        $this->session->delete('flash_erreur');
+
         $this->app->render($template, $data);
     }
 

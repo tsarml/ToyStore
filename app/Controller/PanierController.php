@@ -60,6 +60,7 @@ class PanierController
 
         try {
             $this->panier->ajouter($clientId, $jouetId, $quantite);
+            $this->session->set('flash_succes', 'Le jouet a été ajouté au panier.');
             $this->redirect('panier');
         } catch (InvalidArgumentException | RuntimeException $e) {
             $this->afficherPanier($e->getMessage());
@@ -81,6 +82,7 @@ class PanierController
 
         try {
             $this->panier->modifierQuantite($clientId, $jouetId, $quantite);
+            $this->session->set('flash_succes', 'La quantité a été mise à jour.');
             $this->redirect('panier');
         } catch (InvalidArgumentException | RuntimeException $e) {
             $this->afficherPanier($e->getMessage());
@@ -100,6 +102,7 @@ class PanierController
 
         $this->panier->retirer($clientId, $jouetId);
 
+        $this->session->set('flash_succes', 'Le jouet a été retiré du panier.');
         $this->redirect('panier');
     }
 
@@ -107,11 +110,19 @@ class PanierController
     {
         $clientId = (int) $this->session->get('client_id');
 
+        $flashSucces = $this->session->get('flash_succes');
+        $flashErreur = $this->session->get('flash_erreur');
+
+        $this->session->delete('flash_succes');
+        $this->session->delete('flash_erreur');
+
         $this->app->render('panier/index', [
             'articles' => $this->panier->contenu($clientId),
             'total' => $this->panier->total($clientId),
             'error' => $error,
             'csrf_token' => $this->csrf->token(),
+            'flash_succes' => $flashSucces,
+            'flash_erreur' => $flashErreur,
         ]);
     }
 
