@@ -98,6 +98,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/compte', [ClientController::class, 'compte']);
         $router->post('/compte/profil', [ClientController::class, 'modifierProfil']);
         $router->post('/compte/mot-de-passe', [ClientController::class, 'changerMotDePasse']);
+        $router->post('/compte/paiement-prefere', [ClientController::class, 'modifierPaiementPrefere']);
 
         // Administration des clients
         $router->get('/clients/corbeille', [ClientAdminController::class, 'corbeille']);

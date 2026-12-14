@@ -36,8 +36,20 @@ class ProfilTest extends TestCase
         $this->db->runQuery(
             'CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL, telephone TEXT,
              email TEXT NOT NULL UNIQUE, adresse TEXT, mot_de_passe_hash TEXT NOT NULL,
-             role TEXT NOT NULL DEFAULT \'client\')'
+             role TEXT NOT NULL DEFAULT \'client\', email_secours TEXT, photo TEXT,
+             mode_paiement_prefere_id INTEGER)'
         );
+        // Tables lues par la page « Mon compte » quand elle est réaffichée après une erreur
+        foreach ([
+            'CREATE TABLE modes_paiement (id INTEGER PRIMARY KEY AUTOINCREMENT, libelle TEXT NOT NULL UNIQUE)',
+            'CREATE TABLE paniers (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL)',
+            'CREATE TABLE commandes (id INTEGER PRIMARY KEY AUTOINCREMENT, panier_id INTEGER NOT NULL, total REAL NOT NULL,
+             statut TEXT, created_at TEXT)',
+            'CREATE TABLE paiements (id INTEGER PRIMARY KEY AUTOINCREMENT, commande_id INTEGER NOT NULL,
+             mode_paiement_id INTEGER NOT NULL, montant REAL NOT NULL)',
+        ] as $sql) {
+            $this->db->runQuery($sql);
+        }
         $this->db->insert('clients', [
             'nom' => 'Rabe',
             'email' => 'rabe@example.mg',
@@ -82,6 +94,19 @@ class ProfilTest extends TestCase
         $this->envoyer(['nom' => 'Rabe', 'email' => 'Nouveau@Example.mg', 'mot_de_passe_actuel' => 'ancien-secret']);
         $this->controller->modifierProfil();
         $this->assertSame('nouveau@example.mg', $this->colonne('email'));
+    }
+
+    public function testChangerEmailDeSecoursExigeLeMotDePasseActuel(): void
+    {
+        $champs = ['nom' => 'Rabe', 'email' => 'rabe@example.mg', 'email_secours' => 'secours@example.mg'];
+
+        $this->envoyer($champs + ['mot_de_passe_actuel' => '']);
+        $this->controller->modifierProfil();
+        $this->assertSame('', $this->colonne('email_secours'));
+
+        $this->envoyer($champs + ['mot_de_passe_actuel' => 'ancien-secret']);
+        $this->controller->modifierProfil();
+        $this->assertSame('secours@example.mg', $this->colonne('email_secours'));
     }
 
     public function testAncienMotDePasseIncorrectRefuse(): void

@@ -1,73 +1,415 @@
 {% extends 'layout.twig' %}
 
 {% block title %}Mon compte — ToyStore{% endblock %}
+{% block bodyclass %}sticky-cta{% endblock %}
 
 {% block head %}
+<script nonce="{{ csp_nonce }}">document.documentElement.classList.add('js');</script>
 <style nonce="{{ csp_nonce }}">
-    form label { display: block; margin-top: 1rem; font-weight: 600; }
-    form input { width: 100%; padding: 0.5rem; margin-top: 0.25rem; border-radius: 6px; border: 1px solid var(--border); background: var(--field); color: var(--text); font: inherit; }
-    form button { margin-top: 1.2rem; padding: 0.5rem 1rem; border: 0; border-radius: 6px; background: var(--accent-strong); color: #fff; font: inherit; cursor: pointer; }
-    .error { color: var(--danger); font-size: 0.9rem; margin-top: 0.25rem; }
-    .succes { border-color: var(--sage-dark); font-weight: 600; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    main.compte { max-width: 1280px; margin: 1.5rem auto 2rem; padding: 0 1.5rem; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+
+    /* Menu latéral (ordinateur) */
+    .compte-menu { position: sticky; top: 5.5rem; }
+    .compte-menu ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
+    .compte-menu form, .compte-tabs form { margin: 0; display: contents; }
+    .menu-lien { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 44px; padding: .55rem .9rem; border: 2px solid transparent; border-radius: 12px; background: none; font: inherit; font-weight: 700; color: var(--espresso-light); text-align: left; text-decoration: none; cursor: pointer; }
+    .menu-lien:hover { background: var(--bleu-pale); text-decoration: none; }
+    .menu-lien.actif { background: var(--panel); border-color: var(--bleu); color: var(--text); }
+    .menu-sortie { color: var(--danger); }
+    .menu-lien svg, .onglet svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .compte-menu li.sep { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--border); }
+
+    /* Profil */
+    .profil { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+    .profil h1 { margin: 0; font-size: 1.5rem; }
+    .profil p { margin: .1rem 0 0; }
+    .profil .infos { flex: 1; min-width: 200px; }
+    .avatar { width: 84px; height: 84px; flex: none; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--jaune); color: var(--text); font-size: 2rem; font-weight: 800; box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--carton-bord); }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .succes { border-color: var(--sage-dark); font-weight: 700; }
+
+    /* Sections : sans JavaScript tout est visible, avec JavaScript une seule section à la fois */
+    .js .panneau { display: none; }
+    .js .panneau.actif { display: block; }
+    .panneau h2 { margin-top: 0; }
+    .panneau h2:focus { outline: none; }
+
+    /* Commandes */
+    .barre-filtre { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+    .barre-filtre label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; font-weight: 700; color: var(--muted); }
+    .zone-table { overflow-x: auto; }
+    table.commandes th.nombre, table.commandes td.nombre { text-align: right; }
+    table.commandes td { white-space: nowrap; }
+    tr[hidden] { display: none !important; }
+    .statut-draft { background: var(--kraft); }
+    .statut-validated { background: var(--jaune); }
+    .statut-delivered { background: #CFE5D8; }
+    .statut-cancelled { background: #F4D3CE; color: #7A261B; }
+    .vide { padding: 1rem 0; text-align: center; }
+
+    /* Formulaires */
+    .champ { margin-top: 1rem; max-width: 520px; }
+    .champ label { display: block; margin-bottom: .25rem; font-weight: 700; }
+    .champ input:not([type=file]) { width: 100%; }
+    .champ input[aria-invalid=true] { border-color: var(--danger); }
+    .error { color: var(--danger); font-size: .9rem; margin-top: .25rem; }
+    .error:empty { display: none; }
+    .aide { color: var(--muted); font-size: .85rem; margin-top: .25rem; }
+    .mdp { display: flex; gap: .5rem; }
+    .oeil { padding: .4rem .9rem; flex: none; }
+    .js .mdp-actuel[data-masque] { display: none; }
+    form .btn-1 { margin-top: 1.2rem; }
+    .photo-champ { display: flex; align-items: center; gap: 1rem; margin-top: .5rem; }
+
+    /* Modes de paiement */
+    .puces { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+    .puces li { padding: .25rem .8rem; border-radius: 999px; background: var(--kraft); font-weight: 700; font-size: .9rem; }
+    fieldset.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem; border: 0; padding: 0; margin: .75rem 0 0; }
+    .mode { display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: .8rem 1rem; border: 2px solid var(--border); border-radius: 14px; background: var(--field); cursor: pointer; }
+    .mode:has(input:checked) { border-color: var(--bleu); background: var(--bleu-pale); }
+    .mode input { width: 20px; height: 20px; accent-color: var(--bleu); }
+    .mode small { display: block; color: var(--muted); }
+
+    .compte-tabs { display: none; }
+    @media (max-width: 900px) { main.compte { grid-template-columns: 200px minmax(0, 1fr); gap: 1rem; padding: 0 1rem; } }
+    @media (max-width: 760px) {
+        main.compte { display: block; margin-top: 1rem; }
+        .compte-menu { display: none; }
+        .profil { text-align: center; justify-content: center; flex-direction: column; }
+        .champ { max-width: none; }
+        .compte-tabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(255, 252, 246, .97); border-top: 2px solid var(--carton-bord); padding: .3rem .25rem calc(.3rem + env(safe-area-inset-bottom, 0px)); }
+        .onglet { flex: 1; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; font: inherit; font-size: .72rem; font-weight: 700; color: var(--muted); text-decoration: none; cursor: pointer; }
+        .onglet.actif { color: var(--bleu); }
+        .onglet.sortie { color: var(--danger); }
+        /* Commandes : une carte par commande */
+        main.compte table.commandes { display: block; overflow: visible; white-space: normal; }
+        table.commandes thead { position: absolute; left: -9999px; }
+        table.commandes tr { display: block; margin-bottom: .75rem; padding: .4rem .8rem; border: 1px solid var(--border); border-radius: 14px; background: var(--field); }
+        table.commandes td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 0; padding: .35rem 0; }
+        table.commandes td[data-label]::before { content: attr(data-label); font-weight: 700; color: var(--muted); }
+        table.commandes td.action { justify-content: stretch; }
+        table.commandes td.action .btn-2 { width: 100%; }
+    }
 </style>
 {% endblock %}
 
-{% block body %}
-{% if succes %}
-    <div class="card succes" role="status">✔ {{ succes }}</div>
-{% endif %}
+{% block main %}
+{% import 'clients/_champs.twig' as f %}
+{% set libelles = {'draft': 'En cours de paiement', 'validated': 'Validée', 'delivered': 'Livrée', 'cancelled': 'Annulée'} %}
+{% set sec = section|default('commandes') %}
+{% set e_p = errors_profil|default({}) %}
+{% set e_m = errors_mdp|default({}) %}
+{% set e_pa = errors_paiement|default({}) %}
+{% set o = old|default({}) %}
+{% set initiale = client.nom|first|upper %}
+{% set icones = {
+    'commandes': '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/>',
+    'paiements': '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
+    'informations': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    'securite': '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+    'sortie': '<path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4M20 12H9"/>'
+} %}
+{% set sections = [
+    {'id': 'commandes', 'nom': 'Mes commandes', 'court': 'Commandes'},
+    {'id': 'paiements', 'nom': 'Mes paiements', 'court': 'Paiements'},
+    {'id': 'informations', 'nom': 'Mes informations', 'court': 'Infos'},
+    {'id': 'securite', 'nom': 'Sécurité', 'court': 'Sécurité'}
+] %}
 
-<div class="card">
-    <h1>Bonjour {{ client.nom }}</h1>
-    <p class="muted">{{ client.email }}{% if client.telephone %} · {{ client.telephone }}{% endif %}</p>
-    {% if client.adresse %}<p>{{ client.adresse }}</p>{% endif %}
+<main class="compte" data-erreur="{{ (e_p or e_m or e_pa) ? '1' : '0' }}">
+    <aside class="compte-menu">
+        <nav aria-label="Mon compte">
+            <ul>
+                {% for s in sections %}
+                    <li><a class="menu-lien {{ sec == s.id ? 'actif' : '' }}" href="#{{ s.id }}" data-aller="{{ s.id }}"{% if sec == s.id %} aria-current="true"{% endif %}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">{{ icones[s.id]|raw }}</svg>{{ s.nom }}</a></li>
+                {% endfor %}
+                <li class="sep">
+                    <form method="post" action="{{ base_url }}deconnexion">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="menu-lien menu-sortie"><svg viewBox="0 0 24 24" aria-hidden="true">{{ icones.sortie|raw }}</svg>Se déconnecter</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </aside>
+
+    <div class="compte-contenu">
+        {% if succes %}
+            <div class="card succes" role="status">✔ {{ succes }}</div>
+        {% endif %}
+
+        {# 1. En-tête du profil #}
+        <div class="card profil">
+            <span class="avatar">{% if client.photo %}<img src="{{ base_url }}uploads/avatars/{{ client.photo }}" alt="Votre photo de profil">{% else %}<span aria-hidden="true">{{ initiale }}</span>{% endif %}</span>
+            <div class="infos">
+                <h1>{{ client.nom }}</h1>
+                <p>{{ client.email }}</p>
+                <p class="muted">{{ client.telephone ?: 'Téléphone non renseigné' }}</p>
+            </div>
+            <a class="btn-2" href="#informations" data-aller="informations">Modifier mes informations</a>
+        </div>
+
+        {# 2. Mes commandes #}
+        <section class="card panneau {{ sec == 'commandes' ? 'actif' : '' }}" data-panneau="commandes" aria-labelledby="t-commandes">
+            <h2 id="t-commandes" tabindex="-1">Mes commandes</h2>
+            {% if commandes is empty %}
+                <p class="vide">Vous n'avez pas encore passé de commande. <a href="{{ base_url }}jouets">Découvrir le catalogue</a></p>
+            {% else %}
+                <div class="barre-filtre">
+                    <label>Filtrer par statut
+                        <select id="filtre-statut">
+                            <option value="">Tous les statuts</option>
+                            {% for cle, nom in libelles %}<option value="{{ cle }}">{{ nom }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <span class="muted" id="compteur" aria-live="polite">{{ commandes|length }} commande{{ commandes|length > 1 ? 's' : '' }}</span>
+                </div>
+                <div class="zone-table">
+                    <table class="commandes">
+                        <thead><tr>
+                            <th>N°</th><th>Date</th><th class="nombre">Total</th><th class="nombre">Reste à payer</th><th>Statut</th><th><span class="sr-only">Action</span></th>
+                        </tr></thead>
+                        <tbody>
+                        {% for c in commandes %}
+                            <tr data-statut="{{ c.statut }}">
+                                <td data-label="Commande"><strong>#{{ c.id }}</strong></td>
+                                <td data-label="Date">{{ c.created_at|date('d/m/Y') }}</td>
+                                <td data-label="Total" class="nombre">{{ c.total|number_format(0, ',', ' ') }} Ar</td>
+                                <td data-label="Reste à payer" class="nombre">
+                                    {% if c.statut == 'cancelled' %}—{% elseif c.reste <= 0.005 %}Soldé{% else %}{{ c.reste|number_format(0, ',', ' ') }} Ar{% endif %}
+                                </td>
+                                <td data-label="Statut"><span class="statut statut-{{ c.statut }}">{{ libelles[c.statut] ?? c.statut }}</span></td>
+                                <td class="action"><a class="btn-2" href="{{ base_url }}commandes/{{ c.id }}">Voir le détail<span class="sr-only"> de la commande {{ c.id }}</span></a></td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="vide" id="aucun-resultat" hidden>Aucune commande avec ce statut.</p>
+            {% endif %}
+        </section>
+
+        {# 3. Mes paiements #}
+        <section class="card panneau {{ sec == 'paiements' ? 'actif' : '' }}" data-panneau="paiements" aria-labelledby="t-paiements">
+            <h2 id="t-paiements" tabindex="-1">Mes paiements</h2>
+            <h3>Modes déjà utilisés</h3>
+            {% if modes_utilises is empty %}
+                <p class="muted">Vous n'avez encore payé aucune commande.</p>
+            {% else %}
+                <ul class="puces">{% for m in modes_utilises %}<li>{{ m }}</li>{% endfor %}</ul>
+            {% endif %}
+
+            <h3>Mon mode préféré</h3>
+            <form method="post" action="{{ base_url }}compte/paiement-prefere" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <fieldset class="modes">
+                    <legend class="sr-only">Mode de paiement préféré</legend>
+                    {% for m in modes_proposes %}
+                        <label class="mode">
+                            <input type="radio" name="mode_paiement_id" value="{{ m.id }}" {{ client.mode_paiement_prefere_id == m.id ? 'checked' : '' }}>
+                            <span>{{ m.libelle }}{% if m.libelle in modes_utilises %}<small>Déjà utilisé</small>{% endif %}</span>
+                        </label>
+                    {% endfor %}
+                </fieldset>
+                {% if e_pa.mode_paiement_id is defined %}<div class="error">⚠ {{ e_pa.mode_paiement_id }}</div>{% endif %}
+                <p class="aide">Aucun numéro de carte ni code PIN n'est demandé ici : vous payez depuis votre téléphone, au moment de la commande.</p>
+                <button class="btn-1" type="submit">Enregistrer mon mode préféré</button>
+            </form>
+        </section>
+
+        {# 4. Mes informations #}
+        <section class="card panneau {{ sec == 'informations' ? 'actif' : '' }}" data-panneau="informations" aria-labelledby="t-informations">
+            <h2 id="t-informations" tabindex="-1">Mes informations</h2>
+            <form id="form-infos" method="post" action="{{ base_url }}compte/profil" enctype="multipart/form-data" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="champ">
+                    <label for="photo">Photo de profil</label>
+                    <div class="photo-champ">
+                        <span class="avatar" id="apercu">{% if client.photo %}<img src="{{ base_url }}uploads/avatars/{{ client.photo }}" alt="Photo actuelle">{% else %}<span aria-hidden="true">{{ initiale }}</span>{% endif %}</span>
+                        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="aide-photo err-photo">
+                    </div>
+                    <div class="aide" id="aide-photo">JPG, PNG ou WebP, 2 Mo maximum.</div>
+                    <div class="error" id="err-photo" aria-live="polite">{% if e_p.photo is defined %}⚠ {{ e_p.photo }}{% endif %}</div>
+                </div>
+
+                {{ f.texte('nom', 'Nom', o.nom is defined ? o.nom : client.nom, e_p.nom|default(''), {autocomplete: 'name', maxlength: 100}) }}
+                {{ f.texte('telephone', 'Téléphone', o.telephone is defined ? o.telephone : client.telephone, e_p.telephone|default(''), {type: 'tel', autocomplete: 'tel'}) }}
+                {{ f.texte('adresse', 'Adresse de livraison', o.adresse is defined ? o.adresse : client.adresse, e_p.adresse|default(''), {autocomplete: 'street-address', maxlength: 255}) }}
+                {{ f.texte('email', 'E-mail', o.email is defined ? o.email : client.email, e_p.email|default(''), {type: 'email', autocomplete: 'email', original: client.email}) }}
+                {{ f.texte('email_secours', 'E-mail de secours (facultatif)', o.email_secours is defined ? o.email_secours : client.email_secours, e_p.email_secours|default(''), {type: 'email', autocomplete: 'off', original: client.email_secours}) }}
+
+                <div class="mdp-actuel" id="bloc-mdp-actuel"{% if e_p.mot_de_passe_actuel is not defined %} data-masque{% endif %}>
+                    {{ f.mdp('mot_de_passe_actuel', "Mot de passe actuel (obligatoire si vous changez d'e-mail)", e_p.mot_de_passe_actuel|default(''), 'current-password', '') }}
+                </div>
+
+                <button class="btn-1" type="submit">Enregistrer mes informations</button>
+            </form>
+        </section>
+
+        {# 5. Sécurité #}
+        <section class="card panneau {{ sec == 'securite' ? 'actif' : '' }}" data-panneau="securite" aria-labelledby="t-securite">
+            <h2 id="t-securite" tabindex="-1">Sécurité</h2>
+            <form id="form-mdp" method="post" action="{{ base_url }}compte/mot-de-passe" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                {{ f.mdp('ancien_mot_de_passe', 'Ancien mot de passe', e_m.ancien_mot_de_passe|default(''), 'current-password', '') }}
+                {{ f.mdp('nouveau_mot_de_passe', 'Nouveau mot de passe', e_m.nouveau_mot_de_passe|default(''), 'new-password', '8 caractères minimum.') }}
+                {{ f.mdp('confirmation', 'Confirmer le nouveau mot de passe', e_m.confirmation|default(''), 'new-password', '') }}
+                <button class="btn-1" type="submit">Changer mon mot de passe</button>
+            </form>
+        </section>
+    </div>
+</main>
+
+{# Barre d'onglets du téléphone (remplace la barre générale sur cette page) #}
+<nav class="compte-tabs" aria-label="Sections de mon compte">
+    {% for s in sections %}
+        <a class="onglet {{ sec == s.id ? 'actif' : '' }}" href="#{{ s.id }}" data-aller="{{ s.id }}"{% if sec == s.id %} aria-current="true"{% endif %}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">{{ icones[s.id]|raw }}</svg><span>{{ s.court }}</span></a>
+    {% endfor %}
     <form method="post" action="{{ base_url }}deconnexion">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit">Se déconnecter</button>
+        <button type="submit" class="onglet sortie"><svg viewBox="0 0 24 24" aria-hidden="true">{{ icones.sortie|raw }}</svg><span>Sortir</span></button>
     </form>
-</div>
+</nav>
 
-<div class="card">
-    <h2>Mon profil</h2>
-    <form method="post" action="{{ base_url }}compte/profil">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<script nonce="{{ csp_nonce }}">
+(function () {
+    var main = document.querySelector('main.compte');
+    var panneaux = main.querySelectorAll('[data-panneau]');
+    var liens = document.querySelectorAll('.menu-lien[data-aller], .onglet[data-aller]');
+    var ids = Array.prototype.map.call(panneaux, function (p) { return p.dataset.panneau; });
+    var reEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-        <label for="nom">Nom</label>
-        <input id="nom" name="nom" autocomplete="name" maxlength="100"
-               value="{{ old.nom is defined ? old.nom : client.nom }}" required>
-        {% if errors_profil.nom is defined %}<div class="error">⚠ {{ errors_profil.nom }}</div>{% endif %}
+    /* Changer de section sans recharger la page */
+    function afficher(id, focus) {
+        panneaux.forEach(function (p) { p.classList.toggle('actif', p.dataset.panneau === id); });
+        liens.forEach(function (l) {
+            var actif = l.dataset.aller === id;
+            l.classList.toggle('actif', actif);
+            if (actif) { l.setAttribute('aria-current', 'true'); } else { l.removeAttribute('aria-current'); }
+        });
+        if (focus) {
+            var titre = main.querySelector('[data-panneau="' + id + '"] h2');
+            if (titre) { titre.focus({ preventScroll: true }); }
+        }
+    }
+    document.querySelectorAll('[data-aller]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            e.preventDefault();
+            history.replaceState(null, '', '#' + el.dataset.aller);
+            afficher(el.dataset.aller, true);
+            window.scrollTo(0, 0);
+        });
+    });
+    window.addEventListener('hashchange', function () {
+        var h = location.hash.slice(1);
+        if (ids.indexOf(h) > -1) { afficher(h, false); }
+    });
+    var h = location.hash.slice(1);
+    if (main.dataset.erreur !== '1' && ids.indexOf(h) > -1) { afficher(h, false); }
 
-        <label for="email">E-mail</label>
-        <input id="email" name="email" type="email" autocomplete="email"
-               value="{{ old.email is defined ? old.email : client.email }}" required>
-        {% if errors_profil.email is defined %}<div class="error">⚠ {{ errors_profil.email }}</div>{% endif %}
+    /* Filtre des commandes par statut */
+    var filtre = document.getElementById('filtre-statut');
+    if (filtre) {
+        var lignes = main.querySelectorAll('tr[data-statut]');
+        filtre.addEventListener('change', function () {
+            var n = 0;
+            lignes.forEach(function (tr) {
+                var ok = !filtre.value || tr.dataset.statut === filtre.value;
+                tr.hidden = !ok;
+                if (ok) { n++; }
+            });
+            document.getElementById('aucun-resultat').hidden = n !== 0;
+            document.getElementById('compteur').textContent = n + (n > 1 ? ' commandes' : ' commande');
+        });
+    }
 
-        <label for="mot_de_passe_actuel">Mot de passe actuel (seulement si vous changez d'e-mail)</label>
-        <input id="mot_de_passe_actuel" name="mot_de_passe_actuel" type="password" autocomplete="current-password">
-        {% if errors_profil.mot_de_passe_actuel is defined %}<div class="error">⚠ {{ errors_profil.mot_de_passe_actuel }}</div>{% endif %}
+    /* Afficher / masquer un mot de passe */
+    document.querySelectorAll('[data-bascule]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var champ = document.getElementById(b.dataset.bascule);
+            var visible = champ.type === 'text';
+            champ.type = visible ? 'password' : 'text';
+            b.textContent = visible ? 'Afficher' : 'Masquer';
+            b.setAttribute('aria-label', visible ? 'Afficher le mot de passe' : 'Masquer le mot de passe');
+        });
+    });
 
-        <button type="submit">Enregistrer le profil</button>
-    </form>
-</div>
+    /* Messages sous les champs */
+    function valider(controles) {
+        var premier = null;
+        controles.forEach(function (c) {
+            var msg = c[1]();
+            document.getElementById('err-' + c[0]).textContent = msg ? '⚠ ' + msg : '';
+            document.getElementById(c[0]).setAttribute('aria-invalid', msg ? 'true' : 'false');
+            if (msg && !premier) { premier = document.getElementById(c[0]); }
+        });
+        if (premier) { premier.focus(); }
+        return !premier;
+    }
+    function val(id) { return document.getElementById(id).value; }
 
-<div class="card">
-    <h2>Changer mon mot de passe</h2>
-    <form method="post" action="{{ base_url }}compte/mot-de-passe">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    /* Photo : aperçu immédiat + contrôle du type et de la taille */
+    var photo = document.getElementById('photo');
+    var apercu = document.getElementById('apercu');
+    var departApercu = apercu.innerHTML;
+    photo.addEventListener('change', function () {
+        var zone = document.getElementById('err-photo');
+        var fichier = photo.files[0];
+        zone.textContent = '';
+        if (!fichier) { apercu.innerHTML = departApercu; return; }
+        var msg = '';
+        if (['image/jpeg', 'image/png', 'image/webp'].indexOf(fichier.type) === -1) {
+            msg = 'Format non accepté : choisissez une image JPG, PNG ou WebP.';
+        } else if (fichier.size > 2 * 1024 * 1024) {
+            msg = 'La photo dépasse 2 Mo.';
+        }
+        if (msg) { zone.textContent = '⚠ ' + msg; photo.value = ''; apercu.innerHTML = departApercu; return; }
+        var lecteur = new FileReader();
+        lecteur.onload = function () {
+            var img = document.createElement('img');
+            img.alt = 'Aperçu de la nouvelle photo';
+            img.src = lecteur.result;
+            apercu.innerHTML = '';
+            apercu.appendChild(img);
+        };
+        lecteur.readAsDataURL(fichier);
+    });
 
-        <label for="ancien_mot_de_passe">Ancien mot de passe</label>
-        <input id="ancien_mot_de_passe" name="ancien_mot_de_passe" type="password" autocomplete="current-password" required>
-        {% if errors_mdp.ancien_mot_de_passe is defined %}<div class="error">⚠ {{ errors_mdp.ancien_mot_de_passe }}</div>{% endif %}
+    /* Mot de passe actuel : demandé seulement si l'e-mail ou l'e-mail de secours change */
+    var email = document.getElementById('email');
+    var secours = document.getElementById('email_secours');
+    var blocMdp = document.getElementById('bloc-mdp-actuel');
+    function emailChange() {
+        return email.value.trim().toLowerCase() !== (email.dataset.original || '').toLowerCase()
+            || secours.value.trim().toLowerCase() !== (secours.dataset.original || '').toLowerCase();
+    }
+    function majBlocMdp() { if (emailChange()) { blocMdp.removeAttribute('data-masque'); } else { blocMdp.setAttribute('data-masque', ''); } }
+    email.addEventListener('input', majBlocMdp);
+    secours.addEventListener('input', majBlocMdp);
+    if (!document.getElementById('err-mot_de_passe_actuel').textContent) { majBlocMdp(); }
 
-        <label for="nouveau_mot_de_passe">Nouveau mot de passe (8 caractères minimum)</label>
-        <input id="nouveau_mot_de_passe" name="nouveau_mot_de_passe" type="password" autocomplete="new-password" minlength="8" required>
-        {% if errors_mdp.nouveau_mot_de_passe is defined %}<div class="error">⚠ {{ errors_mdp.nouveau_mot_de_passe }}</div>{% endif %}
+    document.getElementById('form-infos').addEventListener('submit', function (e) {
+        var ok = valider([
+            ['nom', function () { return val('nom').trim() ? '' : 'Le nom est obligatoire.'; }],
+            ['email', function () { return reEmail.test(val('email').trim()) ? '' : 'Adresse e-mail invalide.'; }],
+            ['email_secours', function () { var v = val('email_secours').trim(); return !v || reEmail.test(v) ? '' : 'Adresse e-mail de secours invalide.'; }],
+            ['mot_de_passe_actuel', function () { return emailChange() && !val('mot_de_passe_actuel') ? "Saisissez votre mot de passe actuel pour changer d'e-mail." : ''; }]
+        ]);
+        if (!ok) { e.preventDefault(); }
+    });
 
-        <label for="confirmation">Confirmer le nouveau mot de passe</label>
-        <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" minlength="8" required>
-        {% if errors_mdp.confirmation is defined %}<div class="error">⚠ {{ errors_mdp.confirmation }}</div>{% endif %}
-
-        <button type="submit">Changer le mot de passe</button>
-    </form>
-</div>
+    document.getElementById('form-mdp').addEventListener('submit', function (e) {
+        var ok = valider([
+            ['ancien_mot_de_passe', function () { return val('ancien_mot_de_passe') ? '' : 'Saisissez votre mot de passe actuel.'; }],
+            ['nouveau_mot_de_passe', function () { return val('nouveau_mot_de_passe').length >= 8 ? '' : 'Le nouveau mot de passe doit contenir au moins 8 caractères.'; }],
+            ['confirmation', function () { return val('confirmation') === val('nouveau_mot_de_passe') ? '' : 'Les mots de passe ne correspondent pas.'; }]
+        ]);
+        if (!ok) { e.preventDefault(); }
+    });
+})();
+</script>
 {% endblock %}

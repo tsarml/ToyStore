@@ -128,7 +128,8 @@ class ClientService
     public function trouver(int $id): ?array
     {
         $client = $this->db->fetchRow(
-            'SELECT id, nom, email, telephone, adresse, role FROM clients WHERE id = ? AND deleted_at IS NULL',
+            'SELECT id, nom, email, telephone, adresse, role, email_secours, photo, mode_paiement_prefere_id
+             FROM clients WHERE id = ? AND deleted_at IS NULL',
             [$id]
         );
 
@@ -139,7 +140,276 @@ class ClientService
             'telephone' => (string) $client['telephone'],
             'adresse' => (string) $client['adresse'],
             'role' => (string) $client['role'],
+            'email_secours' => (string) $client['email_secours'],
+            'photo' => (string) $client['photo'],
+            'mode_paiement_prefere_id' => $client['mode_paiement_prefere_id'] === null ? null : (int) $client['mode_paiement_prefere_id'],
         ];
+    }
+
+    // -----------------------------------------------------------------
+    // Page « Mon compte » du client
+    // -----------------------------------------------------------------
+
+    /** Modes de paiement proposés, dans l'ordre d'affichage. Aucun numéro de carte ni code PIN n'est jamais demandé. */
+    public const MODES_PROPOSES = ['MVola', 'Orange Money', 'Airtel Money', 'Espèces à la livraison'];
+    public const PHOTO_TAILLE_MAX = 2097152; // 2 Mo
+    private const PHOTO_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
+    /**
+     * Valide le formulaire « Mes informations ».
+     * Le mot de passe actuel est exigé si l'e-mail ou l'e-mail de secours change.
+     *
+     * @param array<string,mixed> $data nom, telephone, adresse, email, email_secours, mot_de_passe_actuel
+     * @return array<string,string>
+     */
+    public function validerProfil(int $id, array $data): array
+    {
+        $errors = [];
+
+        $nom = trim((string) ($data['nom'] ?? ''));
+        if ($nom === '' || mb_strlen($nom) > 100) {
+            $errors['nom'] = 'Le nom est obligatoire (100 caractères maximum).';
+        }
+
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $errors['email'] = 'Adresse e-mail invalide.';
+        } elseif ($this->emailPrisParAutre($email, $id)) {
+            $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        }
+
+        $secours = strtolower(trim((string) ($data['email_secours'] ?? '')));
+        if ($secours !== '') {
+            if (filter_var($secours, FILTER_VALIDATE_EMAIL) === false) {
+                $errors['email_secours'] = 'Adresse e-mail de secours invalide.';
+            } elseif ($secours === $email) {
+                $errors['email_secours'] = "L'e-mail de secours doit être différent de l'e-mail principal.";
+            }
+        }
+
+        $telephone = trim((string) ($data['telephone'] ?? ''));
+        if ($telephone !== '' && preg_match('/^[0-9+\\s().-]{6,20}$/', $telephone) !== 1) {
+            $errors['telephone'] = 'Numéro de téléphone invalide.';
+        }
+
+        if (mb_strlen(trim((string) ($data['adresse'] ?? ''))) > 255) {
+            $errors['adresse'] = "L'adresse ne doit pas dépasser 255 caractères.";
+        }
+
+        $actuel = $this->db->fetchRow(
+            'SELECT email, email_secours, mot_de_passe_hash FROM clients WHERE id = ?',
+            [$id]
+        );
+        if ($actuel !== null && !isset($errors['email']) && !isset($errors['email_secours'])) {
+            $change = $email !== strtolower((string) $actuel['email'])
+                || $secours !== strtolower(trim((string) ($actuel['email_secours'] ?? '')));
+            if ($change) {
+                $mdp = (string) ($data['mot_de_passe_actuel'] ?? '');
+                if ($mdp === '') {
+                    $errors['mot_de_passe_actuel'] = "Saisissez votre mot de passe actuel pour changer d'e-mail.";
+                } elseif (!password_verify($mdp, (string) $actuel['mot_de_passe_hash'])) {
+                    $errors['mot_de_passe_actuel'] = 'Mot de passe actuel incorrect.';
+                }
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Seules ces colonnes sont modifiables (jamais le rôle). Données déjà validées.
+     *
+     * @param array<string,mixed> $data
+     */
+    public function modifierProfil(int $id, array $data): void
+    {
+        $secours = strtolower(trim((string) ($data['email_secours'] ?? '')));
+
+        $this->db->update('clients', [
+            'nom' => trim((string) $data['nom']),
+            'email' => strtolower(trim((string) $data['email'])),
+            'telephone' => trim((string) ($data['telephone'] ?? '')),
+            'adresse' => trim((string) ($data['adresse'] ?? '')),
+            'email_secours' => $secours === '' ? null : $secours,
+        ], 'id = ?', [$id]);
+    }
+
+    /**
+     * @param array<string,mixed> $data ancien_mot_de_passe, nouveau_mot_de_passe, confirmation
+     * @return array<string,string>
+     */
+    public function validerChangementMotDePasse(int $id, array $data): array
+    {
+        $errors = [];
+        $hash = (string) $this->db->fetchField('SELECT mot_de_passe_hash FROM clients WHERE id = ?', [$id]);
+
+        $ancien = (string) ($data['ancien_mot_de_passe'] ?? '');
+        if ($ancien === '') {
+            $errors['ancien_mot_de_passe'] = 'Saisissez votre mot de passe actuel.';
+        } elseif (!password_verify($ancien, $hash)) {
+            $errors['ancien_mot_de_passe'] = 'Mot de passe actuel incorrect.';
+        }
+
+        $nouveau = (string) ($data['nouveau_mot_de_passe'] ?? '');
+        if (strlen($nouveau) < 8) {
+            $errors['nouveau_mot_de_passe'] = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+        } elseif ($nouveau === $ancien) {
+            $errors['nouveau_mot_de_passe'] = "Le nouveau mot de passe doit être différent de l'ancien.";
+        } elseif ($nouveau !== (string) ($data['confirmation'] ?? '')) {
+            $errors['confirmation'] = 'Les mots de passe ne correspondent pas.';
+        }
+
+        return $errors;
+    }
+
+    public function changerMotDePasse(int $id, string $nouveau): void
+    {
+        $this->db->update('clients', ['mot_de_passe_hash' => password_hash($nouveau, PASSWORD_DEFAULT)], 'id = ?', [$id]);
+    }
+
+    /**
+     * Contrôle une photo envoyée (entrée de $_FILES) : JPG, PNG ou WebP, 2 Mo maximum.
+     * Le type est lu dans le contenu du fichier, pas dans son nom.
+     *
+     * @param array<string,mixed> $fichier
+     * @return string|null Message d'erreur, ou null si la photo est valide
+     */
+    public function validerPhoto(array $fichier): ?string
+    {
+        $code = (int) ($fichier['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($code === UPLOAD_ERR_INI_SIZE || $code === UPLOAD_ERR_FORM_SIZE) {
+            return 'La photo dépasse 2 Mo.';
+        }
+        if ($code !== UPLOAD_ERR_OK) {
+            return "L'envoi de la photo a échoué. Réessayez.";
+        }
+
+        $tmp = (string) ($fichier['tmp_name'] ?? '');
+        if ($tmp === '' || !is_file($tmp)) {
+            return "L'envoi de la photo a échoué. Réessayez.";
+        }
+        if (filesize($tmp) > self::PHOTO_TAILLE_MAX) {
+            return 'La photo dépasse 2 Mo.';
+        }
+        if ($this->typePhoto($tmp) === null) {
+            return 'Format non accepté : choisissez une image JPG, PNG ou WebP.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Range une photo déjà validée sous un nom aléatoire, supprime l'ancienne et retourne le nom du fichier.
+     *
+     * @param array<string,mixed> $fichier
+     */
+    public function enregistrerPhoto(int $id, array $fichier, string $dossier): string
+    {
+        $tmp = (string) $fichier['tmp_name'];
+        $extension = self::PHOTO_TYPES[(string) $this->typePhoto($tmp)];
+
+        if (!is_dir($dossier)) {
+            mkdir($dossier, 0775, true);
+        }
+        $nom = bin2hex(random_bytes(16)) . '.' . $extension;
+        if (!move_uploaded_file($tmp, rtrim($dossier, '/\\') . DIRECTORY_SEPARATOR . $nom)) {
+            throw new \RuntimeException("Impossible d'enregistrer la photo.");
+        }
+
+        $ancienne = (string) $this->db->fetchField('SELECT photo FROM clients WHERE id = ?', [$id]);
+        if (preg_match('/^[a-f0-9]{32}\\.(jpg|png|webp)$/', $ancienne) === 1) {
+            @unlink(rtrim($dossier, '/\\') . DIRECTORY_SEPARATOR . $ancienne);
+        }
+        $this->db->update('clients', ['photo' => $nom], 'id = ?', [$id]);
+
+        return $nom;
+    }
+
+    private function typePhoto(string $chemin): ?string
+    {
+        $info = @getimagesize($chemin);
+        $mime = $info === false ? '' : (string) ($info['mime'] ?? '');
+
+        return isset(self::PHOTO_TYPES[$mime]) ? $mime : null;
+    }
+
+    /**
+     * Les quatre modes de paiement proposés, avec leur id.
+     *
+     * @return array<int,array{id:int,libelle:string}>
+     */
+    public function modesPaiementProposes(): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT id, libelle FROM modes_paiement WHERE libelle IN (' . implode(',', array_fill(0, count(self::MODES_PROPOSES), '?')) . ')',
+            self::MODES_PROPOSES
+        );
+        usort($rows, static function ($a, $b) {
+            return array_search($a['libelle'], self::MODES_PROPOSES, true) <=> array_search($b['libelle'], self::MODES_PROPOSES, true);
+        });
+
+        return array_map(static function ($r) {
+            return ['id' => (int) $r['id'], 'libelle' => (string) $r['libelle']];
+        }, $rows);
+    }
+
+    /** Retourne false si le mode n'est pas dans la liste proposée. */
+    public function definirModePaiementPrefere(int $clientId, int $modeId): bool
+    {
+        foreach ($this->modesPaiementProposes() as $mode) {
+            if ($mode['id'] === $modeId) {
+                $this->db->update('clients', ['mode_paiement_prefere_id' => $modeId], 'id = ?', [$clientId]);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Modes avec lesquels le client a réellement payé quelque chose.
+     *
+     * @return array<int,string>
+     */
+    public function modesPaiementUtilises(int $clientId): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT DISTINCT mp.libelle
+             FROM paiements pa
+             JOIN commandes co ON co.id = pa.commande_id
+             JOIN paniers p ON p.id = co.panier_id
+             JOIN modes_paiement mp ON mp.id = pa.mode_paiement_id
+             WHERE p.client_id = ?
+             ORDER BY mp.libelle',
+            [$clientId]
+        );
+
+        return array_map(static function ($r) {
+            return (string) $r['libelle'];
+        }, $rows);
+    }
+
+    /**
+     * Commandes du client avec montant payé et reste à payer (0 si annulée).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function commandesPourCompte(int $clientId): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT co.id, co.total, co.statut, co.created_at,
+                    COALESCE((SELECT SUM(pa.montant) FROM paiements pa WHERE pa.commande_id = co.id), 0) AS montant_paye
+             FROM commandes co
+             JOIN paniers p ON p.id = co.panier_id
+             WHERE p.client_id = ?
+             ORDER BY co.created_at DESC, co.id DESC',
+            [$clientId]
+        );
+
+        return array_map(static function ($r) {
+            $r['reste'] = $r['statut'] === 'cancelled' ? 0.0 : max(0.0, (float) $r['total'] - (float) $r['montant_paye']);
+            return $r;
+        }, $rows);
     }
 
     // -----------------------------------------------------------------

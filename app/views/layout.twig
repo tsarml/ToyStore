@@ -240,6 +240,7 @@
         .header-inner { max-width: 1280px; }
         nav.main-nav { gap: 1.15rem; }
         .auth-actions .btn-2 { background: var(--bleu); border-color: var(--bleu); color: #fff; }
+        .auth-actions a[aria-current=page] { background: var(--jaune); border-color: var(--text); color: var(--text); }
         .card { border-width: 1px; }
     </style>
     {% block head %}{% endblock %}
@@ -295,7 +296,7 @@
 
             <div class="auth-actions">
                 {% if client_id %}
-                    <a class="btn-2" href="{{ base_url }}compte"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Mon compte</a>
+                    <a class="btn-2" href="{{ base_url }}compte"{% if '/compte' in current_path|default('') %} aria-current="page"{% endif %}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Mon compte</a>
                 {% else %}
                     <a class="btn-2" href="{{ base_url }}connexion">Se connecter</a>
                     <a class="btn-1" href="{{ base_url }}inscription">Créer un compte</a>
