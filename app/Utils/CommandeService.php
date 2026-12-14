@@ -98,6 +98,14 @@ class CommandeService
                 'statut' => ($montant + 0.005 >= $total) ? 'validated' : 'draft',
             ]);
 
+            $db->insert('historique_statuts_commandes', [
+                'commande_id' => $commandeId,
+                'ancien_statut' => null,
+                'nouveau_statut' => ($montant + 0.005 >= $total) ? 'validated' : 'draft',
+                'utilisateur_id' => $clientId,
+                'created_at' => $maintenant,
+            ]);
+
             $db->insert('paiements', [
                 'commande_id' => $commandeId,
                 'mode_paiement_id' => $modePaiementId,
@@ -319,6 +327,7 @@ class CommandeService
             'paiements' => $paiements,
             'paye' => $paye,
             'reste' => max(0.0, (float) $commande['total'] - $paye),
+            'historique' => $this->historiqueStatutsDe($commandeId),
         ];
     }
 
@@ -392,7 +401,7 @@ class CommandeService
             ]);
 
             if ($montant + 0.005 >= $reste) {
-                $db->update('commandes', ['statut' => 'validated'], 'id = ?', [$commandeId]);
+                $this->transitionnerStatut($db, $commandeId, 'validated', $clientId);
             }
         });
     }
@@ -481,19 +490,17 @@ class CommandeService
                 );
             }
 
-            $donnees = ['total' => $total];
+            $db->update('commandes', ['total' => $total], 'id = ?', [$commandeId]);
 
             if ($paye + 0.005 >= $total) {
-                $donnees['statut'] = 'validated';
+                $this->transitionnerStatut($db, $commandeId, 'validated', $clientId);
             }
-
-            $db->update('commandes', $donnees, 'id = ?', [$commandeId]);
         });
     }
 
-    public function annuler(int $commandeId): void
+    public function annuler(int $commandeId, int $utilisateurId): void
     {
-        $this->db->transaction(function ($db) use ($commandeId) {
+        $this->db->transaction(function ($db) use ($commandeId, $utilisateurId) {
             $commande = $db->fetchRow(
                 'SELECT statut FROM commandes WHERE id = ?',
                 [$commandeId]
@@ -532,41 +539,17 @@ class CommandeService
                 }
             }
 
-            $db->update(
-                'commandes',
-                ['statut' => 'cancelled'],
-                'id = ?',
-                [$commandeId]
-            );
+            $this->transitionnerStatut($db, $commandeId, 'cancelled', $utilisateurId);
         });
     }
 
 
-    public function marquerLivree(int $commandeId): void
+    public function marquerLivree(int $commandeId, int $utilisateurId): void
     {
-        $commande = $this->db->fetchRow(
-            'SELECT statut FROM commandes WHERE id = ?',
-            [$commandeId]
-        );
-
-        if ($commande === null) {
-            throw new RuntimeException('Commande introuvable.');
-        }
-
-        if ($commande['statut'] !== 'validated') {
-            throw new RuntimeException(
-                'Seules les commandes validées peuvent être marquées comme livrées.'
-            );
-        }
-
-        $this->db->update(
-            'commandes',
-            ['statut' => 'delivered'],
-            'id = ?',
-            [$commandeId]
-        );
+        $this->db->transaction(function ($db) use ($commandeId, $utilisateurId) {
+            $this->transitionnerStatut($db, $commandeId, 'delivered', $utilisateurId);
+        });
     }
-
 
     public function listerToutes(): array
     {
@@ -609,6 +592,71 @@ class CommandeService
             'paiements' => $paiements,
             'paye' => $paye,
             'reste' => max(0.0, (float) $commande['total'] - $paye),
+            'historique' => $this->historiqueStatutsDe($commandeId),
         ];
     }
+    /**
+     * Effectue une transition autorisée et enregistre son historique.
+     */
+    private function transitionnerStatut($db, int $commandeId, string $nouveauStatut, int $utilisateurId): void
+    {
+        $commande = $db->fetchRow(
+            'SELECT statut FROM commandes WHERE id = ?',
+            [$commandeId]
+        );
+
+        if ($commande === null) {
+            throw new RuntimeException('Commande introuvable.');
+        }
+
+        $ancienStatut = (string) $commande['statut'];
+
+        $transitions = [
+            'draft' => ['validated', 'cancelled'],
+            'validated' => ['cancelled', 'delivered'],
+            'delivered' => [],
+            'cancelled' => [],
+        ];
+
+        if (!isset($transitions[$ancienStatut]) ||
+            !in_array($nouveauStatut, $transitions[$ancienStatut], true)) {
+            throw new RuntimeException(
+                'Transition de statut interdite : ' . $ancienStatut . ' vers ' . $nouveauStatut . '.'
+            );
+        }
+
+        $maintenant = date('Y-m-d H:i:s');
+
+        $db->update(
+            'commandes',
+            ['statut' => $nouveauStatut],
+            'id = ?',
+            [$commandeId]
+        );
+
+        $db->insert('historique_statuts_commandes', [
+            'commande_id' => $commandeId,
+            'ancien_statut' => $ancienStatut,
+            'nouveau_statut' => $nouveauStatut,
+            'utilisateur_id' => $utilisateurId,
+            'created_at' => $maintenant,
+        ]);
+    }
+
+    /**
+     * Retourne les changements de statut du plus ancien au plus récent.
+     */
+    public function historiqueStatutsDe(int $commandeId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT h.id, h.ancien_statut, h.nouveau_statut, h.created_at,
+                    h.utilisateur_id, cl.nom AS utilisateur
+             FROM historique_statuts_commandes h
+             LEFT JOIN clients cl ON cl.id = h.utilisateur_id
+             WHERE h.commande_id = ?
+             ORDER BY h.created_at ASC, h.id ASC',
+            [$commandeId]
+        );
+    }
+
 }

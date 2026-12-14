@@ -394,7 +394,7 @@ class CommandeController
         }
 
         try {
-            $this->commandes->annuler((int) $id);
+            $this->commandes->annuler((int) $id, (int) $this->session->get('client_id'));
             $this->session->set('flash_succes', 'La commande a été annulée avec succès.');
             $this->app->redirect($this->config->baseUrl() . 'commandes');
         } catch (RuntimeException $e) {
@@ -418,7 +418,7 @@ class CommandeController
         }
 
         try {
-            $this->commandes->marquerLivree((int) $id);
+            $this->commandes->marquerLivree((int) $id, (int) $this->session->get('client_id'));
             $this->session->set('flash_succes', 'La commande a été marquée comme livrée.');
             $this->app->redirect($this->config->baseUrl() . 'commandes');
         } catch (RuntimeException $e) {
