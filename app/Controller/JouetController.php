@@ -8,6 +8,7 @@ use App\Utils\Config;
 use App\Utils\Csrf;
 use App\Utils\JouetService;
 use App\Utils\ClientService;
+use App\Utils\AuditService;
 use flight\Engine;
 use flight\Session;
 
@@ -19,6 +20,7 @@ class JouetController
     private $jouets;
     private $csrf;
     private $clients;
+    private $audit;
 
     public function __construct(
         Engine $app,
@@ -26,7 +28,8 @@ class JouetController
         Session $session,
         JouetService $jouets,
         Csrf $csrf,
-        ClientService $clients
+        ClientService $clients,
+        AuditService $audit
     ) {
         $this->app = $app;
         $this->config = $config;
@@ -34,6 +37,7 @@ class JouetController
         $this->jouets = $jouets;
         $this->csrf = $csrf;
         $this->clients = $clients;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -222,6 +226,7 @@ class JouetController
             ]);
             return;
         }
+        $this->audit->enregistrer('jouet_supprime', (int) $this->session->get('client_id'), 'jouet', $jouet['id']);
         $this->session->set('flash_succes', 'Le jouet a été déplacé dans la corbeille.');
         $this->redirect('jouets');
     }
@@ -246,7 +251,9 @@ class JouetController
             return;
         }
 
-        $this->jouets->restaurer((int) $id);
+        if ($this->jouets->restaurer((int) $id)) {
+            $this->audit->enregistrer('jouet_restaure', (int) $this->session->get('client_id'), 'jouet', (int) $id);
+        }
 
         $this->session->set('flash_succes', 'Le jouet a été restauré avec succès.');
         $this->redirect('jouets/corbeille');
@@ -262,6 +269,7 @@ class JouetController
             return;
         }
 
+        $this->audit->enregistrer('jouet_supprime_definitivement', (int) $this->session->get('client_id'), 'jouet', (int) $id);
         $this->session->set('flash_succes', 'Le jouet a été supprimé définitivement.');
         $this->redirect('jouets/corbeille');
     }

@@ -8,6 +8,7 @@ use App\Utils\Config;
 use App\Utils\Csrf;
 use App\Utils\CategorieService;
 use App\Utils\ClientService;
+use App\Utils\AuditService;
 use flight\Engine;
 use flight\Session;
 
@@ -19,6 +20,7 @@ class CategorieController
     private $categories;
     private $csrf;
     private $clients;
+    private $audit;
 
     public function __construct(
         Engine $app,
@@ -26,7 +28,8 @@ class CategorieController
         Session $session,
         CategorieService $categories,
         Csrf $csrf,
-        ClientService $clients
+        ClientService $clients,
+        AuditService $audit
     ) {
         $this->app = $app;
         $this->config = $config;
@@ -34,6 +37,7 @@ class CategorieController
         $this->categories = $categories;
         $this->csrf = $csrf;
         $this->clients = $clients;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -176,6 +180,7 @@ class CategorieController
             return;
         }
 
+        $this->audit->enregistrer('categorie_supprimee', (int) $this->session->get('client_id'), 'categorie', $categorie['id']);
         $this->session->set('flash_succes', 'La catégorie a été déplacée dans la corbeille.');
         $this->redirect('categories');
     }
@@ -200,6 +205,7 @@ class CategorieController
             return;
         }
 
+        $this->audit->enregistrer('categorie_supprimee_definitivement', (int) $this->session->get('client_id'), 'categorie', (int) $id);
         $this->session->set('flash_succes', 'La catégorie a été supprimée définitivement.');
         $this->redirect('categories/corbeille');
 

@@ -95,6 +95,19 @@ class ClientService
     }
 
     /**
+     * Id du compte (hors corbeille) qui porte cette adresse, ou null. Sert au journal des connexions échouées.
+     */
+    public function idParEmail(string $email): ?int
+    {
+        $id = $this->db->fetchField(
+            'SELECT id FROM clients WHERE email = ? AND deleted_at IS NULL',
+            [strtolower(trim($email))]
+        );
+
+        return $id === null || $id === false ? null : (int) $id;
+    }
+
+    /**
      * Vérifie l'e-mail et le mot de passe. Retourne le client ou null.
      *
      * @return array<string,mixed>|null id, nom, email, role

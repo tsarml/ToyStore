@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\AuditService;
 use App\Utils\ClientService;
 use App\Utils\Config;
 use App\Utils\EmailVerificationService;
@@ -32,6 +33,9 @@ class ClientController
     /** @var EmailVerificationService */
     private $verification;
 
+    /** @var AuditService */
+    private $audit;
+
     /**
      * @param Engine<object> $app
      */
@@ -40,13 +44,15 @@ class ClientController
         Config $config,
         Session $session,
         ClientService $clients,
-        EmailVerificationService $verification
+        EmailVerificationService $verification,
+        AuditService $audit
     ) {
         $this->app = $app;
         $this->config = $config;
         $this->session = $session;
         $this->clients = $clients;
         $this->verification = $verification;
+        $this->audit = $audit;
     }
 
     public function inscriptionForm(): void
@@ -91,6 +97,16 @@ class ClientController
         $client = $this->clients->authentifier($data['email'], $data['mot_de_passe']);
 
         if ($client === null) {
+            // Journal : seulement le compte visé s'il existe. Ni le mot de passe, ni l'adresse tapée.
+            $cible = $this->clients->idParEmail($data['email']);
+            $this->audit->enregistrer(
+                'connexion_echec',
+                null,
+                $cible === null ? null : 'client',
+                $cible,
+                $cible === null ? 'e-mail inconnu' : 'mot de passe incorrect'
+            );
+
             $this->render('clients/connexion', [
                 'error' => 'E-mail ou mot de passe incorrect.',
                 'old' => ['email' => $data['email']],

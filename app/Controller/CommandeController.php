@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\AuditService;
 use App\Utils\CommandeService;
 use App\Utils\Config;
 use App\Utils\Csrf;
@@ -26,6 +27,7 @@ class CommandeController
     private $csrf;
     private $clients;
     private $verification;
+    private $audit;
 
     public function __construct(
         Engine $app,
@@ -35,7 +37,8 @@ class CommandeController
         PanierService $panier,
         Csrf $csrf,
         ClientService $clients,
-        EmailVerificationService $verification
+        EmailVerificationService $verification,
+        AuditService $audit
     ) {
         $this->app = $app;
         $this->config = $config;
@@ -45,6 +48,7 @@ class CommandeController
         $this->csrf = $csrf;
         $this->clients = $clients;
         $this->verification = $verification;
+        $this->audit = $audit;
     }
 
     public function paiement(): void
@@ -395,6 +399,7 @@ class CommandeController
 
         try {
             $this->commandes->annuler((int) $id, (int) $this->session->get('client_id'));
+            $this->audit->enregistrer('commande_annulee', (int) $this->session->get('client_id'), 'commande', (int) $id);
             $this->session->set('flash_succes', 'La commande a été annulée avec succès.');
             $this->app->redirect($this->config->baseUrl() . 'commandes');
         } catch (RuntimeException $e) {

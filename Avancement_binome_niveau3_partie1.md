@@ -92,24 +92,28 @@ passe par la même vérification. Les administrateurs sont toujours considérés
 
 ---
 
-## Étape 3 : Journal des actions sensibles
+Étape 3 : Journal des actions sensibles
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma (table `audit_log`) | [x] | 2026-12-14 | les deux |
+| Connexions échouées enregistrées | [x] | 2026-12-14 | les deux |
+| Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-14 | ETU 1 |
+| Changements de rôle enregistrés | [x] | 2026-12-14 | les deux |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 2026-12-14 | ETU 1 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 2026-12-14 | ETU 1|
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 2026-12-14 | ETU 1 |
 
 **Liste des actions journalisées et justification de chacune :**
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
-
+| Connexion échouée | Repérer les tentatives de deviner un mot de passe : on voit le compte visé et l'empreinte de l'IP, jamais le mot de passe ni l'adresse tapée. |
+| Client / jouet / catégorie déplacé dans la corbeille | Savoir qui a retiré une donnée de la boutique et quand, tant qu'elle peut encore être récupérée. |
+| Client / jouet restauré | Une restauration annule une suppression : elle doit se voir aussi. |
+| Client / jouet / catégorie supprimé définitivement | Action irréversible : seule trace de ce qui a disparu et de qui l'a fait. |
+| Commande annulée | Une annulation change de l'argent et du stock, il faut pouvoir dire qui l'a décidée. |
+| Rôle modifié (y compris la création d'un compte admin) | Donner le rôle admin donne tous les pouvoirs : c'est le premier signe d'une prise de contrôle. |
 ---
 
 ## Étape 4 : Historique des changements de statut des commandes
