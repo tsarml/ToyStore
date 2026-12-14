@@ -300,6 +300,16 @@ class JouetService
         );
     }
 
+    public function categorieEnCorbeille(int $id): bool
+    {
+        return (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM jouets j
+             JOIN categories c ON c.id = j.categorie_id
+             WHERE j.id = ? AND c.deleted_at IS NOT NULL',
+            [$id]
+        ) > 0;
+    }
+
     public function restaurer(int $id): bool
     {
         return $this->db->update(

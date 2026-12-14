@@ -195,6 +195,19 @@ class CategorieController
         ]);
     }
 
+    public function restaurer($id): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf())
+            return;
+
+        if ($this->categories->restaurer((int) $id)) {
+            $this->audit->enregistrer('categorie_restauree', (int) $this->session->get('client_id'), 'categorie', (int) $id);
+            $this->session->set('flash_succes', 'La catégorie a été restaurée avec succès.');
+        }
+
+        $this->redirect('categories/corbeille');
+    }
+
     public function supprimerDefinitivement($id): void
     {
         if (!$this->exigerAdmin() || !$this->verifierCsrf())

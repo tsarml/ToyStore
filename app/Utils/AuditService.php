@@ -30,6 +30,7 @@ class AuditService
         'jouet_restaure' => 'Jouet restauré',
         'jouet_supprime_definitivement' => 'Jouet supprimé définitivement',
         'categorie_supprimee' => 'Catégorie déplacée dans la corbeille',
+        'categorie_restauree' => 'Catégorie restaurée',
         'categorie_supprimee_definitivement' => 'Catégorie supprimée définitivement',
         'commande_annulee' => 'Commande annulée',
         'role_modifie' => 'Rôle administrateur attribué',

@@ -114,6 +114,16 @@ class CategorieService
         );
     }
 
+    public function restaurer(int $id): bool
+    {
+        return $this->db->update(
+            'categories',
+            ['deleted_at' => null],
+            'id = ? AND deleted_at IS NOT NULL',
+            [$id]
+        ) > 0;
+    }
+
     public function supprimerDefinitivement(int $id): bool
     {
         $jouetsLies = (int) $this->db->fetchField(

@@ -18,6 +18,11 @@
                     <td>{{ categorie.nom }}</td>
                     <td>{{ categorie.deleted_at }}</td>
                     <td>
+                        <form method="post" action="{{ base_url }}categories/{{ categorie.id }}/restaurer">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit">Restaurer</button>
+                        </form>
+
                         <form method="post" action="{{ base_url }}categories/{{ categorie.id }}/supprimer-definitivement">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <button type="submit">Supprimer définitivement</button>

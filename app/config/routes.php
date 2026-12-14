@@ -83,6 +83,7 @@ $router->group('', function (Router $router) use ($config) {
         // Catégories
         $router->get('/categories', [CategorieController::class, 'index']);
         $router->get('/categories/corbeille', [CategorieController::class, 'corbeille']);
+        $router->post('/categories/@id:[0-9]+/restaurer', [CategorieController::class, 'restaurer']);
         $router->post('/categories/@id:[0-9]+/supprimer-definitivement', [CategorieController::class, 'supprimerDefinitivement']);
         $router->get('/categories/nouveau', [CategorieController::class, 'nouveau']);
         $router->post('/categories', [CategorieController::class, 'creer']);

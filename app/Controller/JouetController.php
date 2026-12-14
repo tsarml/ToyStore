@@ -251,6 +251,12 @@ class JouetController
             return;
         }
 
+        if ($this->jouets->categorieEnCorbeille((int) $id)) {
+            $this->session->set('flash_erreur', 'Restaurez d\'abord la catégorie de ce jouet.');
+            $this->redirect('jouets/corbeille');
+            return;
+        }
+
         if ($this->jouets->restaurer((int) $id)) {
             $this->audit->enregistrer('jouet_restaure', (int) $this->session->get('client_id'), 'jouet', (int) $id);
         }
