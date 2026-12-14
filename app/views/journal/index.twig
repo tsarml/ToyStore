@@ -1,0 +1,120 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Journal des actions — ToyStore{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    main.container { max-width: 1240px; }
+    .entete { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .entete h1 { margin: 0; display: flex; align-items: center; gap: .65rem; }
+    .compteur { font-size: .85rem; font-weight: 800; padding: .1rem .7rem; border-radius: 999px; background: var(--bleu-pale); color: var(--bleu-fonce); }
+
+    .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; align-items: end; }
+    .filtres label { display: block; margin-bottom: .25rem; font-size: .85rem; font-weight: 800; }
+    .filtres input, .filtres select { width: 100%; min-height: 42px; }
+    .filtres .boutons { display: flex; gap: .5rem; align-items: center; }
+
+    .tableau { border: 2px solid var(--border); border-radius: 16px; overflow: hidden; background: #fff; }
+    .liste th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .liste th, .liste td { padding: .75rem 1rem; vertical-align: top; }
+    .liste tbody tr:last-child td { border-bottom: 0; }
+    .liste .date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .liste .petit { display: block; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .liste code { font-size: .8rem; }
+    .action { display: inline-block; padding: .15rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 800; background: var(--kraft); color: var(--text); }
+    .action.echec { background: var(--rose); }
+    .action.definitif { background: var(--jaune); }
+    .vide { text-align: center; padding: 2rem 1rem; color: var(--muted); }
+    .pagination { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: 1.25rem; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <div class="entete">
+        <h1>Journal des actions <span class="compteur">{{ total }} ligne{{ total > 1 ? 's' : '' }}</span></h1>
+    </div>
+
+    <form method="get" action="{{ base_url }}admin/journal" class="filtres">
+        <div>
+            <label for="action">Action</label>
+            <select id="action" name="action">
+                <option value="">Toutes les actions</option>
+                {% for cle, libelle in actions %}
+                    <option value="{{ cle }}" {{ filtres.action == cle ? 'selected' : '' }}>{{ libelle }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="utilisateur">Utilisateur (nom ou e-mail)</label>
+            <input id="utilisateur" name="utilisateur" type="search" value="{{ filtres.utilisateur }}" placeholder="Rechercher…">
+        </div>
+        <div>
+            <label for="date_debut">Du</label>
+            <input id="date_debut" name="date_debut" type="date" value="{{ filtres.date_debut }}">
+        </div>
+        <div>
+            <label for="date_fin">Au</label>
+            <input id="date_fin" name="date_fin" type="date" value="{{ filtres.date_fin }}">
+        </div>
+        <div class="boutons">
+            <button type="submit" class="btn-1">Filtrer</button>
+            <a class="btn-3" href="{{ base_url }}admin/journal">Réinitialiser</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="tableau">
+        <table class="liste">
+            <thead>
+                <tr><th>Date</th><th>Action</th><th>Par</th><th>Cible</th><th>Détail</th><th>IP (empreinte)</th></tr>
+            </thead>
+            <tbody>
+            {% for l in lignes %}
+                <tr>
+                    <td class="date">{{ l.created_at|date('d/m/Y H:i:s') }}</td>
+                    <td>
+                        <span class="action {{ l.action == 'connexion_echec' ? 'echec' : '' }} {{ 'definitivement' in l.action ? 'definitif' : '' }}">{{ actions[l.action] ?? l.action }}</span>
+                    </td>
+                    <td>
+                        {% if l.acteur_id is null %}
+                            Anonyme
+                        {% elseif l.acteur_nom %}
+                            {{ l.acteur_nom }}<span class="petit">{{ l.acteur_email }}</span>
+                        {% else %}
+                            Compte supprimé <span class="petit">#{{ l.acteur_id }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if l.cible_type == 'client' %}
+                            {{ l.cible_nom ?: ('Client #' ~ l.cible_id) }}
+                        {% elseif l.cible_type == 'jouet' %}
+                            Jouet #{{ l.cible_id }}
+                        {% elseif l.cible_type == 'categorie' %}
+                            Catégorie #{{ l.cible_id }}
+                        {% elseif l.cible_type == 'commande' %}
+                            Commande #{{ l.cible_id }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td>{{ l.detail ?: '—' }}</td>
+                    <td>{% if l.ip_hash %}<code>{{ l.ip_hash|slice(0, 8) }}</code>{% else %}—{% endif %}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="vide">Aucune ligne ne correspond à ces filtres.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+    <div class="pagination">
+        <a class="btn-2 {{ page <= 1 ? 'disabled' : '' }}" href="{{ base_url }}admin/journal?page={{ page - 1 }}{{ qs ? '&' ~ qs : '' }}">← Précédent</a>
+        <span class="muted">Page {{ page }} / {{ pages }}</span>
+        <a class="btn-2 {{ page >= pages ? 'disabled' : '' }}" href="{{ base_url }}admin/journal?page={{ page + 1 }}{{ qs ? '&' ~ qs : '' }}">Suivant →</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

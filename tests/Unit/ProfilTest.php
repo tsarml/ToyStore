@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Controller\ClientController;
+use App\Utils\AuditService;
 use App\Utils\ClientService;
 use App\Utils\Config;
 use App\Utils\EmailVerificationService;
@@ -76,7 +77,8 @@ class ProfilTest extends TestCase
             new Config([]),
             $this->session,
             new ClientService($this->db),
-            new EmailVerificationService($this->db)
+            new EmailVerificationService($this->db),
+            new AuditService($this->db)
         );
     }
 

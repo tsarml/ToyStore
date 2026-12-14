@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Utils\AuditService;
 use App\Utils\ClientService;
 use App\Utils\Config;
 use App\Utils\Csrf;
@@ -33,16 +34,20 @@ class ClientAdminController
     /** @var Csrf */
     private $csrf;
 
+    /** @var AuditService */
+    private $audit;
+
     /**
      * @param Engine<object> $app
      */
-    public function __construct(Engine $app, Config $config, Session $session, ClientService $clients, Csrf $csrf)
+    public function __construct(Engine $app, Config $config, Session $session, ClientService $clients, Csrf $csrf, AuditService $audit)
     {
         $this->app = $app;
         $this->config = $config;
         $this->session = $session;
         $this->clients = $clients;
         $this->csrf = $csrf;
+        $this->audit = $audit;
     }
 
     public function index(): void
@@ -123,6 +128,10 @@ class ClientAdminController
 
         $id = $this->clients->creerGestion($data);
 
+        if ($data['role'] === 'admin') {
+            $this->audit->enregistrer('role_modifie', $this->acteurId(), 'client', (int) $id, 'création avec le rôle admin');
+        }
+
         $this->session->set('flash_succes', 'Le client a été ajouté avec succès.');
         $this->redirect('clients/' . $id);
     }
@@ -177,6 +186,10 @@ class ClientAdminController
 
         $this->clients->modifier($client['id'], $data);
 
+        if ($data['role'] !== $client['role']) {
+            $this->audit->enregistrer('role_modifie', $this->acteurId(), 'client', $client['id'], $client['role'] . ' → ' . $data['role']);
+        }
+
         $this->session->set('flash_succes', 'Le client a été modifié avec succès.');
         $this->redirect('clients/' . $client['id']);
     }
@@ -221,6 +234,7 @@ class ClientAdminController
 
         $raison = $this->raisonBlocage($client['id']);
         if ($raison === null && $this->clients->supprimer($client['id'])) {
+            $this->audit->enregistrer('client_supprime', $this->acteurId(), 'client', $client['id']);
             $this->session->set('flash_succes', 'Le client a été déplacé dans la corbeille.');
             $this->redirect('clients');
             return;
@@ -250,7 +264,9 @@ class ClientAdminController
             return;
         }
 
-        $this->clients->restaurer((int) $id);
+        if ($this->clients->restaurer((int) $id)) {
+            $this->audit->enregistrer('client_restaure', $this->acteurId(), 'client', (int) $id);
+        }
 
         $this->session->set('flash_succes', 'Le client a été restauré avec succès.');
         $this->redirect('clients/corbeille');
@@ -272,10 +288,16 @@ class ClientAdminController
             return;
         }
 
+        $this->audit->enregistrer('client_supprime_definitivement', $this->acteurId(), 'client', (int) $id);
         $this->session->set('flash_succes', 'Le client a été supprimé définitivement.');
         $this->redirect('clients/corbeille');
     }
 
+
+    private function acteurId(): int
+    {
+        return (int) $this->session->get('client_id');
+    }
 
     private function raisonBlocage(int $id): ?string
     {

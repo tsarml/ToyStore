@@ -264,22 +264,26 @@
                 {% if is_admin %}
                     <a href="{{ base_url }}tableau-de-bord" {{ '/tableau-de-bord' in current_path|default('') ? 'aria-current="page"' : '' }}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Tableau de bord</a>
                     <a href="{{ base_url }}clients" {{ '/clients' in current_path|default('') ? 'aria-current="page"' : '' }}>Gestion des clients</a>
+                    <a href="{{ base_url }}admin/journal" {{ '/admin/journal' in current_path|default('') ? 'aria-current="page"' : '' }}>Journal</a>
                 {% endif %}
-
+                
+                 {% if client_connecte %}
                 <a href="{{ base_url }}accueil">Accueil</a>
+                  {% endif %}
                 <a href="{{ base_url }}jouets" {{ '/jouets' in current_path|default('') ? 'aria-current="page"' : '' }}>Catalogue</a>
 
                 {% if client_connecte %}
                     <a href="{{ base_url }}panier">Mon panier</a>
                     <a href="{{ base_url }}commandes">Mes commandes</a>
+                    <a href="{{ base_url }}accueil#a-propos">À propos</a>
+                    <a href="{{ base_url }}accueil#contact">Contact</a>
                 {% endif %}
 
                 {% if is_admin %}
                     <a href="{{ base_url }}commandes" {{ '/commandes' in current_path|default('') ? 'aria-current="page"' : '' }}>Commandes</a>
                 {% endif %}
 
-                <a href="{{ base_url }}accueil#a-propos">À propos</a>
-                <a href="{{ base_url }}accueil#contact">Contact</a>
+                
             </nav>
 
             <div class="mobile-actions">

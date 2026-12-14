@@ -17,6 +17,7 @@ use App\Controller\CategorieController;
 use App\Controller\PanierController;
 use App\Controller\CommandeController;
 use App\Controller\DashboardController;
+use App\Controller\JournalController;
 use App\Controller\PasswordResetController;
 
 use App\Utils\DatabaseFactory;
@@ -69,6 +70,9 @@ $router->group('', function (Router $router) use ($config) {
 
         // Tableau de bord
         $router->get('/tableau-de-bord', [DashboardController::class, 'index']);
+
+        // Journal des actions sensibles (administrateur)
+        $router->get('/admin/journal', [JournalController::class, 'index']);
 
         // Catégories
         $router->get('/categories', [CategorieController::class, 'index']);
