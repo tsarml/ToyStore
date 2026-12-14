@@ -152,6 +152,9 @@ class CommandeService
 
     public const STATUTS = ['draft', 'validated', 'delivered', 'cancelled'];
 
+    // Une commande validée (payée) et non livrée depuis plus de ce nombre de jours est en retard
+    public const DELAI_RETARD_JOURS = 3;
+
     // Commandes comptées dans le chiffre d'affaires (même règle pour le tableau de bord et les listes)
     public const STATUTS_CA = ['validated', 'delivered'];
 
@@ -178,6 +181,10 @@ class CommandeService
         if (($f['statut'] ?? '') !== '' && in_array($f['statut'], self::STATUTS, true)) {
             $cond[] = 'c.statut = ?';
             $params[] = $f['statut'];
+        }
+        if (($f['retard'] ?? '') === '1') {
+            $cond[] = "c.statut = 'validated' AND date(c.created_at) <= ?";
+            $params[] = $this->dateLimiteRetard();
         }
         if (($f['date_debut'] ?? '') !== '') {
             $cond[] = 'date(c.created_at) >= ?';
@@ -207,6 +214,25 @@ class CommandeService
              ' . ($cond ? 'WHERE ' . implode(' AND ', $cond) : '') . '
              ORDER BY ' . self::TRIS[$tri] . ' ' . $ordre . ', c.id DESC',
             $params
+        );
+    }
+
+    /**
+     * Date (AAAA-MM-JJ) au plus tard de création d'une commande validée pour être en retard.
+     */
+    private function dateLimiteRetard(): string
+    {
+        return date('Y-m-d', strtotime('-' . self::DELAI_RETARD_JOURS . ' days'));
+    }
+
+    /**
+     * Nombre de commandes en retard : validées, non livrées, créées il y a plus de DELAI_RETARD_JOURS jours.
+     */
+    public function compterEnRetard(): int
+    {
+        return (int) $this->db->fetchField(
+            "SELECT COUNT(*) FROM commandes WHERE statut = 'validated' AND date(created_at) <= ?",
+            [$this->dateLimiteRetard()]
         );
     }
 

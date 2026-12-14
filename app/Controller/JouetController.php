@@ -56,6 +56,8 @@ class JouetController
             'prix_min' => is_numeric($query['prix_min'] ?? null) ? (float) $query['prix_min'] : null,
             'prix_max' => is_numeric($query['prix_max'] ?? null) ? (float) $query['prix_max'] : null,
             'dispo' => array_values(array_intersect((array) ($query['dispo'] ?? []), $dispoAutorisee)),
+            // Lien depuis l'alerte de stock bas du tableau de bord (réservé à l'admin)
+            'stock_max' => ($estAdmin && is_numeric($query['stock_max'] ?? null)) ? (int) $query['stock_max'] : null,
         ];
 
         // Tri : la clé vient de l'URL mais seule une clé de la liste blanche passe

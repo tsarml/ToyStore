@@ -45,6 +45,12 @@
     .legende { list-style: none; margin: 0; padding: 0; }
     .legende li { display: flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0; }
     .legende .pastille { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+    .alertes { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 0.5rem; }
+    .alerte { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1rem; border: 1px solid var(--border); border-left: 5px solid var(--mustard); border-radius: 10px; background: #fff; color: inherit; font-weight: 600; }
+    .alerte:hover { text-decoration: none; border-color: var(--accent); }
+    .alerte .icone { font-size: 1.3rem; }
+    .alerte .lien { margin-left: auto; font-weight: 400; color: var(--muted); }
+    .alerte-ok { padding: 0.7rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
 </style>
 {% endblock %}
 
@@ -68,6 +74,25 @@
             <button type="submit" class="btn">Afficher</button>
         </form>
     </nav>
+
+    <section aria-labelledby="titre-alertes">
+        <h2 id="titre-alertes">Alertes</h2>
+        {% if alertes is empty %}
+            <p class="alerte-ok">✅ Aucune alerte : stocks et livraisons sont à jour.</p>
+        {% else %}
+            <ul class="alertes">
+                {% for a in alertes %}
+                    <li>
+                        <a class="alerte" href="{{ base_url }}{{ a.lien }}">
+                            <span class="icone" aria-hidden="true">{{ a.icone }}</span>
+                            <span>⚠️ {{ a.texte }}</span>
+                            <span class="lien">Voir la liste →</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
 
     <div class="kpis">
         <a class="kpi" href="{{ liste }}{{ {'date_debut': aujourdhui_date, 'date_fin': aujourdhui_date}|url_encode }}">

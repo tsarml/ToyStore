@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Utils\ClientService;
 use App\Utils\CommandeService;
 use App\Utils\Config;
+use App\Utils\JouetService;
 use flight\Engine;
 use flight\Session;
 
@@ -19,19 +20,22 @@ class DashboardController
     private $session;
     private $commandes;
     private $clients;
+    private $jouets;
 
     public function __construct(
         Engine $app,
         Config $config,
         Session $session,
         CommandeService $commandes,
-        ClientService $clients
+        ClientService $clients,
+        JouetService $jouets
     ) {
         $this->app = $app;
         $this->config = $config;
         $this->session = $session;
         $this->commandes = $commandes;
         $this->clients = $clients;
+        $this->jouets = $jouets;
     }
 
     public function index(): void
@@ -53,8 +57,38 @@ class DashboardController
             'donut' => $this->donut($stats['par_statut']),
             'barres_jouets' => $this->barres($stats['top_jouets'], 'nom', 'quantite'),
             'barres_categories' => $this->barres($stats['par_categorie'], 'nom', 'ca'),
+            'alertes' => $this->alertes(),
             'is_admin' => true,
         ]);
+    }
+
+    /**
+     * Alertes du tableau de bord : les comptages sont faits par la base de données.
+     * Chaque alerte a une icône, un texte et un lien vers la liste filtrée.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    private function alertes(): array
+    {
+        $alertes = [];
+
+        $nbStock = $this->jouets->compterStockBas();
+        if ($nbStock > 0) {
+            $alertes[] = [
+                'texte' => $nbStock . ' jouet' . ($nbStock > 1 ? 's' : '') . ' en stock bas (' . JouetService::SEUIL_STOCK_BAS . ' ou moins)',
+                'lien' => 'jouets?' . http_build_query(['stock_max' => JouetService::SEUIL_STOCK_BAS]),
+            ];
+        }
+
+        $nbRetard = $this->commandes->compterEnRetard();
+        if ($nbRetard > 0) {
+            $alertes[] = [
+                'texte' => $nbRetard . ' commande' . ($nbRetard > 1 ? 's' : '') . ' en retard (validée' . ($nbRetard > 1 ? 's' : '') . ' depuis plus de ' . CommandeService::DELAI_RETARD_JOURS . ' jours, non livrée' . ($nbRetard > 1 ? 's' : '') . ')',
+                'lien' => 'commandes?' . http_build_query(['retard' => 1]),
+            ];
+        }
+
+        return $alertes;
     }
 
     /**

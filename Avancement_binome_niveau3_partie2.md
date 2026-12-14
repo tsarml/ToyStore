@@ -76,24 +76,26 @@ Si on devait le faire plus tard, il faudrait un délai long (par exemple 30 jour
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Alerte de stock bas, avec un seuil défini | [ ] | … | … |
-| Alerte de commandes en retard | [ ] | … | … |
-| Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
-| Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
-| Calcul des alertes réalisé côté base de données | [ ] | … | … |
+| Alerte de stock bas, avec un seuil défini | [x] | 14/12/2026 | ETU 1|
+| Alerte de commandes en retard | [x] | 14/12/2026 | ETU 1|
+| Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 14/12/2026 | ETU 1|
+| Lien de chaque alerte vers la liste filtrée correspondante | [x] | 14/12/2026 | ETU 1|
+| Calcul des alertes réalisé côté base de données | [x] | 14/12/2026 | ETU 1|
 
 **Définitions retenues :**
 
-- Seuil de stock bas (valeur fixe ou propre à chaque produit) : …
-- Critère d'une commande en retard : …
+- Seuil de stock bas (valeur fixe ou propre à chaque produit) : valeur fixe de 5 unités pour tous les jouets (constante `SEUIL_STOCK_BAS`). Un jouet est en stock bas quand son stock est inférieur ou égal à 5, rupture comprise. Les jouets de la corbeille sont exclus.
+- Critère d'une commande en retard : commande au statut « validée » (payée) et non livrée, créée il y a plus de 3 jours (constante `DELAI_RETARD_JOURS`). Les commandes en cours de paiement, livrées ou annulées ne sont pas concernées.
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
 ```sql
-…
+SELECT COUNT(*)
+FROM jouets
+WHERE deleted_at IS NULL
+  AND stock <= 5;
 ```
 
----
 
 ## Étape 3 : Préférences de l'utilisateur
 

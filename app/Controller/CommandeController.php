@@ -192,6 +192,8 @@ class CommandeController
             'date_debut' => $date($query['date_debut'] ?? ''),
             'date_fin' => $date($query['date_fin'] ?? ''),
             'q' => $isAdmin ? trim((string) ($query['q'] ?? '')) : '',
+            // Lien depuis l'alerte de commandes en retard du tableau de bord (réservé à l'admin)
+            'retard' => ($isAdmin && ($query['retard'] ?? '') === '1') ? '1' : '',
         ];
 
         $tri = (string) ($query['sort'] ?? 'id');

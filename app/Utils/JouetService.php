@@ -12,6 +12,9 @@ use flight\database\SimplePdo;
  */
 class JouetService
 {
+    // Seuil d'alerte : un jouet est en stock bas quand son stock est inférieur ou égal à cette valeur
+    public const SEUIL_STOCK_BAS = 5;
+
     public const PAR_PAGE = 12;
 
     // Tranches d'âge du filtre : clé dans l'URL => [âge minimum, âge maximum]
@@ -80,6 +83,11 @@ class JouetService
         if (($f['prix_max'] ?? null) !== null) {
             $cond[] = 'j.prix <= ?';
             $params[] = $f['prix_max'];
+        }
+        // Alerte de stock bas : stock inférieur ou égal au seuil donné
+        if (($f['stock_max'] ?? null) !== null) {
+            $cond[] = 'j.stock <= ?';
+            $params[] = (int) $f['stock_max'];
         }
         // Une seule case cochée => on filtre. Les deux (ou aucune) => pas de filtre.
         $dispo = $f['dispo'] ?? [];
@@ -297,6 +305,17 @@ class JouetService
         return $this->db->fetchAll(
             'SELECT id, nom, reference, deleted_at FROM jouets
              WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+        );
+    }
+
+    /**
+     * Nombre de jouets en stock bas (hors corbeille). Le calcul est fait par la base.
+     */
+    public function compterStockBas(): int
+    {
+        return (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM jouets WHERE deleted_at IS NULL AND stock <= ?',
+            [self::SEUIL_STOCK_BAS]
         );
     }
 
