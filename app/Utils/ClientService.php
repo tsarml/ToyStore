@@ -191,6 +191,10 @@ class ClientService
             $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
         }
 
+        if (!isset($errors['email']) && $email !== self::SUPER_ADMIN_EMAIL && $this->estSuperAdmin($id)) {
+            $errors['email'] = "L'adresse de l'administrateur principal ne peut pas être changée.";
+        }
+
         $secours = strtolower(trim((string) ($data['email_secours'] ?? '')));
         if ($secours !== '') {
             if (filter_var($secours, FILTER_VALIDATE_EMAIL) === false) {
@@ -446,6 +450,9 @@ class ClientService
     public const PAR_PAGE = 8;
     public const ROLES = ['client', 'admin'];
 
+    /** Seul ce compte peut supprimer les autres administrateurs. Son adresse ne peut pas être changée. */
+    public const SUPER_ADMIN_EMAIL = 'admin@toystore.com';
+
     /**
      * Liste filtrée : nom, période d'achat, total dépensé.
      * Les clients dans la corbeille (deleted_at) sont exclus.
@@ -670,6 +677,45 @@ class ClientService
     }
 
     /**
+     * Comptes administrateurs (hors corbeille).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function listerAdmins(): array
+    {
+        return $this->db->fetchAll(
+            "SELECT id, nom, email, telephone FROM clients
+             WHERE role = 'admin' AND deleted_at IS NULL ORDER BY nom, id"
+        );
+    }
+
+    /**
+     * Création d'un administrateur : mêmes règles que pour un client (nom, e-mail, téléphone,
+     * mot de passe d'au moins 8 caractères), plus la confirmation du mot de passe choisi et le
+     * mot de passe de l'administrateur qui crée le compte.
+     *
+     * @param array<string,string> $data
+     * @return array<string,string>
+     */
+    public function validerNouvelAdmin(array $data, int $acteurId): array
+    {
+        $errors = $this->validerGestion(['role' => 'admin', 'adresse' => ''] + $data);
+
+        if (!isset($errors['mot_de_passe'])
+            && (string) ($data['mot_de_passe'] ?? '') !== (string) ($data['mot_de_passe_confirmation'] ?? '')) {
+            $errors['mot_de_passe_confirmation'] = 'Les deux mots de passe ne sont pas identiques.';
+        }
+
+        $actuel = (string) ($data['mot_de_passe_actuel'] ?? '');
+        $hash = (string) $this->db->fetchField('SELECT mot_de_passe_hash FROM clients WHERE id = ?', [$acteurId]);
+        if ($actuel === '' || $hash === '' || !password_verify($actuel, $hash)) {
+            $errors['mot_de_passe_actuel'] = 'Votre mot de passe est incorrect.';
+        }
+
+        return $errors;
+    }
+
+    /**
      * @param array<string,mixed> $data Données déjà validées
      */
     public function creerGestion(array $data): int
@@ -684,34 +730,25 @@ class ClientService
         ]);
     }
 
-    /**
-     * Met à jour un client. Le mot de passe n'est changé que s'il est rempli.
-     *
-     * @param array<string,mixed> $data Données déjà validées
-     */
-    public function modifier(int $id, array $data): void
+    /** Vrai si ce compte est l'administrateur principal, actif. */
+    public function estSuperAdmin(int $id): bool
     {
-        $colonnes = [
-            'nom' => trim((string) $data['nom']),
-            'email' => strtolower(trim((string) $data['email'])),
-            'telephone' => trim((string) ($data['telephone'] ?? '')),
-            'adresse' => trim((string) ($data['adresse'] ?? '')),
-            'role' => (string) $data['role'],
-        ];
+        $client = $this->trouver($id);
 
-        // Une adresse changée par l'administrateur n'a pas été vérifiée : le client devra la confirmer
-        $ancienne = strtolower((string) $this->db->fetchField('SELECT email FROM clients WHERE id = ?', [$id]));
-        if ($ancienne !== $colonnes['email']) {
-            $colonnes['email_verified_at'] = null;
-            $colonnes['email_en_attente'] = null;
-        }
+        return $client !== null
+            && $client['role'] === 'admin'
+            && strtolower($client['email']) === self::SUPER_ADMIN_EMAIL;
+    }
 
-        $mdp = (string) ($data['mot_de_passe'] ?? '');
-        if ($mdp !== '') {
-            $colonnes['mot_de_passe_hash'] = password_hash($mdp, PASSWORD_DEFAULT);
-        }
+    /**
+     * Un compte administrateur (même dans la corbeille) ne peut être supprimé que par
+     * l'administrateur principal. Les comptes clients restent gérés par tous les administrateurs.
+     */
+    public function peutSupprimer(int $acteurId, int $cibleId): bool
+    {
+        $role = $this->db->fetchField('SELECT role FROM clients WHERE id = ?', [$cibleId]);
 
-        $this->db->update('clients', $colonnes, 'id = ?', [$id]);
+        return $role !== 'admin' || $this->estSuperAdmin($acteurId);
     }
 
     /**
@@ -733,7 +770,7 @@ class ClientService
     public function listerSupprimes(): array
     {
         return $this->db->fetchAll(
-            'SELECT id, nom, email, deleted_at FROM clients
+            'SELECT id, nom, email, role, deleted_at FROM clients
              WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
         );
     }

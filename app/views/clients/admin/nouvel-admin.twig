@@ -1,0 +1,71 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Ajouter un administrateur — ToyStore{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    .form-admin { max-width: 600px; margin-inline: auto; }
+    .form-admin h1 { margin-top: .25rem; }
+    .form-admin .fil { margin: 0; font-size: .9rem; }
+    .form-admin label { display: block; margin-top: 1rem; font-weight: 800; }
+    .form-admin input { width: 100%; min-height: 44px; margin-top: .25rem; }
+    .form-admin .aide { font-size: .85rem; color: var(--muted); margin-top: .2rem; }
+    .form-admin .error { color: #B3261E; font-size: .9rem; margin-top: .25rem; }
+    .form-admin fieldset { margin: 1.5rem 0 0; padding: 0; border: 0; }
+    .form-admin .confirmation { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+    .form-admin .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1.5rem; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card form-admin">
+    <p class="fil"><a href="{{ base_url }}admin/administrateurs">← Retour aux administrateurs</a></p>
+    <h1>Ajouter un administrateur</h1>
+    <p class="muted">
+        Un administrateur gère les clients, le catalogue, les commandes et le journal.
+        Ne créez ce compte que pour une personne de confiance : l'opération est inscrite dans le journal.
+    </p>
+
+    <form method="post" action="{{ base_url }}admin/administrateurs" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label for="nom">Nom</label>
+        <input id="nom" name="nom" value="{{ admin.nom|default('') }}" maxlength="100" autocomplete="off" required
+               aria-describedby="err-nom">
+        <div class="error" id="err-nom" aria-live="polite">{% if errors.nom is defined %}⚠ {{ errors.nom }}{% endif %}</div>
+
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" value="{{ admin.email|default('') }}" autocomplete="off" required
+               aria-describedby="err-email">
+        <div class="error" id="err-email" aria-live="polite">{% if errors.email is defined %}⚠ {{ errors.email }}{% endif %}</div>
+
+        <label for="telephone">Téléphone (facultatif)</label>
+        <input id="telephone" name="telephone" type="tel" value="{{ admin.telephone|default('') }}" autocomplete="off"
+               aria-describedby="err-telephone">
+        <div class="error" id="err-telephone" aria-live="polite">{% if errors.telephone is defined %}⚠ {{ errors.telephone }}{% endif %}</div>
+
+        <label for="mot_de_passe">Mot de passe du nouvel administrateur</label>
+        <input id="mot_de_passe" name="mot_de_passe" type="password" minlength="8" autocomplete="new-password" required
+               aria-describedby="aide-mdp err-mot_de_passe">
+        <div class="aide" id="aide-mdp">8 caractères au moins. À transmettre à la personne de vive voix, jamais par e-mail.</div>
+        <div class="error" id="err-mot_de_passe" aria-live="polite">{% if errors.mot_de_passe is defined %}⚠ {{ errors.mot_de_passe }}{% endif %}</div>
+
+        <label for="mot_de_passe_confirmation">Confirmer le mot de passe</label>
+        <input id="mot_de_passe_confirmation" name="mot_de_passe_confirmation" type="password" autocomplete="new-password" required
+               aria-describedby="err-mot_de_passe_confirmation">
+        <div class="error" id="err-mot_de_passe_confirmation" aria-live="polite">{% if errors.mot_de_passe_confirmation is defined %}⚠ {{ errors.mot_de_passe_confirmation }}{% endif %}</div>
+
+        <div class="confirmation">
+            <label for="mot_de_passe_actuel">Votre mot de passe (pour confirmer)</label>
+            <input id="mot_de_passe_actuel" name="mot_de_passe_actuel" type="password" autocomplete="current-password" required
+                   aria-describedby="err-mot_de_passe_actuel">
+            <div class="error" id="err-mot_de_passe_actuel" aria-live="polite">{% if errors.mot_de_passe_actuel is defined %}⚠ {{ errors.mot_de_passe_actuel }}{% endif %}</div>
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn-1">Créer l'administrateur</button>
+            <a class="btn-3" href="{{ base_url }}admin/administrateurs">Annuler</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

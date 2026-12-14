@@ -13,11 +13,14 @@ use flight\Session;
 
 /**
  * Gestion des clients (CRUD) réservée aux administrateurs :
- * liste paginée, détail, création, modification, suppression avec confirmation.
+ * liste paginée, détail, création (client ou administrateur), suppression avec confirmation.
  */
 class ClientAdminController
 {
     private const CHAMPS = ['nom', 'email', 'telephone', 'adresse', 'role', 'mot_de_passe'];
+    private const CHAMPS_ADMIN = ['nom', 'email', 'telephone', 'mot_de_passe', 'mot_de_passe_confirmation', 'mot_de_passe_actuel'];
+
+    private const REFUS_ADMIN = 'Seul l’administrateur principal peut supprimer un autre administrateur.';
 
     /** @var Engine<object> */
     private $app;
@@ -118,6 +121,7 @@ class ClientAdminController
         }
 
         $data = $this->formData();
+        $data['role'] = 'client'; // un administrateur se crée par sa propre page
         $errors = $this->clients->validerGestion($data);
 
         if ($errors !== []) {
@@ -128,70 +132,8 @@ class ClientAdminController
 
         $id = $this->clients->creerGestion($data);
 
-        if ($data['role'] === 'admin') {
-            $this->audit->enregistrer('role_modifie', $this->acteurId(), 'client', (int) $id, 'création avec le rôle admin');
-        }
-
         $this->session->set('flash_succes', 'Le client a été ajouté avec succès.');
         $this->redirect('clients/' . $id);
-    }
-
-    /**
-     * @param string|int $id
-     */
-    public function modifierForm($id): void
-    {
-        if (!$this->exigerAdmin()) {
-            return;
-        }
-
-        $client = $this->clients->trouver((int) $id);
-        if ($client === null) {
-            $this->introuvable();
-            return;
-        }
-
-        $this->formulaire($client, [], 'Modifier ' . $client['nom'], 'clients/' . $client['id'] . '/modifier', false);
-    }
-
-    /**
-     * @param string|int $id
-     */
-    public function modifier($id): void
-    {
-        if (!$this->exigerAdmin() || !$this->verifierCsrf()) {
-            return;
-        }
-
-        $client = $this->clients->trouver((int) $id);
-        if ($client === null) {
-            $this->introuvable();
-            return;
-        }
-
-        $data = $this->formData();
-
-        // Un administrateur ne peut pas se retirer lui-même le rôle admin
-        if ($client['id'] === (int) $this->session->get('client_id')) {
-            $data['role'] = 'admin';
-        }
-
-        $errors = $this->clients->validerGestion($data, $client['id']);
-        if ($errors !== []) {
-            unset($data['mot_de_passe']);
-            $data['id'] = $client['id'];
-            $this->formulaire($data, $errors, 'Modifier ' . $client['nom'], 'clients/' . $client['id'] . '/modifier', false);
-            return;
-        }
-
-        $this->clients->modifier($client['id'], $data);
-
-        if ($data['role'] !== $client['role']) {
-            $this->audit->enregistrer('role_modifie', $this->acteurId(), 'client', $client['id'], $client['role'] . ' → ' . $data['role']);
-        }
-
-        $this->session->set('flash_succes', 'Le client a été modifié avec succès.');
-        $this->redirect('clients/' . $client['id']);
     }
 
     /**
@@ -208,6 +150,11 @@ class ClientAdminController
         $client = $this->clients->trouver((int) $id);
         if ($client === null) {
             $this->introuvable();
+            return;
+        }
+
+        if (!$this->clients->peutSupprimer($this->acteurId(), $client['id'])) {
+            $this->app->halt(403, self::REFUS_ADMIN);
             return;
         }
 
@@ -232,11 +179,16 @@ class ClientAdminController
             return;
         }
 
+        if (!$this->clients->peutSupprimer($this->acteurId(), $client['id'])) {
+            $this->app->halt(403, self::REFUS_ADMIN);
+            return;
+        }
+
         $raison = $this->raisonBlocage($client['id']);
         if ($raison === null && $this->clients->supprimer($client['id'])) {
             $this->audit->enregistrer('client_supprime', $this->acteurId(), 'client', $client['id']);
             $this->session->set('flash_succes', 'Le client a été déplacé dans la corbeille.');
-            $this->redirect('clients');
+            $this->redirect($client['role'] === 'admin' ? 'admin/administrateurs' : 'clients');
             return;
         }
 
@@ -244,6 +196,56 @@ class ClientAdminController
             'client' => $client,
             'raison' => $raison ?? 'Ce client a des paniers : il ne peut pas être supprimé.',
         ]);
+    }
+
+    public function administrateurs(): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $this->render('clients/admin/administrateurs', [
+            'administrateurs' => $this->clients->listerAdmins(),
+            'moi' => $this->acteurId(),
+            'super_admin' => $this->clients->estSuperAdmin($this->acteurId()),
+        ]);
+    }
+
+    public function nouvelAdmin(): void
+    {
+        if (!$this->exigerAdmin()) {
+            return;
+        }
+
+        $this->formulaireAdmin([], []);
+    }
+
+    public function creerAdmin(): void
+    {
+        if (!$this->exigerAdmin() || !$this->verifierCsrf()) {
+            return;
+        }
+
+        $data = $this->formData(self::CHAMPS_ADMIN);
+        $errors = $this->clients->validerNouvelAdmin($data, $this->acteurId());
+
+        if ($errors !== []) {
+            $this->formulaireAdmin($data, $errors);
+            return;
+        }
+
+        $id = $this->clients->creerGestion([
+            'nom' => $data['nom'],
+            'email' => $data['email'],
+            'telephone' => $data['telephone'],
+            'mot_de_passe' => $data['mot_de_passe'],
+            'role' => 'admin',
+        ]);
+
+        $this->audit->enregistrer('role_modifie', $this->acteurId(), 'client', $id, 'création d’un compte administrateur');
+
+        $this->session->set('flash_succes', 'L’administrateur ' . trim($data['nom']) . ' a été créé. Il peut se connecter avec son e-mail et le mot de passe choisi.');
+        $this->redirect('admin/administrateurs');
     }
 
     public function corbeille(): void
@@ -254,6 +256,7 @@ class ClientAdminController
 
         $this->render('clients/admin/corbeille', [
             'clients' => $this->clients->listerSupprimes(),
+            'super_admin' => $this->clients->estSuperAdmin($this->acteurId()),
         ]);
     }
 
@@ -283,6 +286,11 @@ class ClientAdminController
             return;
         }
 
+        if (!$this->clients->peutSupprimer($this->acteurId(), (int) $id)) {
+            $this->app->halt(403, self::REFUS_ADMIN);
+            return;
+        }
+
         if (!$this->clients->supprimerDefinitivement((int) $id)) {
             $this->app->halt(409, 'Suppression définitive impossible : ce client possède encore des paniers.');
             return;
@@ -294,6 +302,18 @@ class ClientAdminController
     }
 
 
+    /**
+     * @param array<string,string> $data
+     * @param array<string,string> $errors
+     */
+    private function formulaireAdmin(array $data, array $errors): void
+    {
+        // Les mots de passe tapés ne sont jamais renvoyés dans la page
+        unset($data['mot_de_passe'], $data['mot_de_passe_confirmation'], $data['mot_de_passe_actuel']);
+
+        $this->render('clients/admin/nouvel-admin', ['admin' => $data, 'errors' => $errors]);
+    }
+
     private function acteurId(): int
     {
         return (int) $this->session->get('client_id');
@@ -303,6 +323,9 @@ class ClientAdminController
     {
         if ($id === (int) $this->session->get('client_id')) {
             return 'Vous ne pouvez pas supprimer votre propre compte.';
+        }
+        if (!$this->clients->peutSupprimer($this->acteurId(), $id)) {
+            return self::REFUS_ADMIN;
         }
         if ($this->clients->aDesPaniers($id)) {
             return 'Ce client a des paniers : il ne peut pas être supprimé.';
@@ -386,11 +409,11 @@ class ClientAdminController
     /**
      * @return array<string,string>
      */
-    private function formData(): array
+    private function formData(array $champs = self::CHAMPS): array
     {
         $request = $this->app->request();
         $out = [];
-        foreach (self::CHAMPS as $champ) {
+        foreach ($champs as $champ) {
             $out[$champ] = (string) ($request->data[$champ] ?? '');
         }
         return $out;

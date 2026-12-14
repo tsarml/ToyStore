@@ -1,0 +1,55 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Administrateurs — ToyStore{% endblock %}
+
+{% block head %}
+<style nonce="{{ csp_nonce }}">
+    main.container { max-width: 1000px; }
+    .entete { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .entete h1 { margin: 0; display: flex; align-items: center; gap: .65rem; }
+    .compteur { font-size: .85rem; font-weight: 800; padding: .1rem .7rem; border-radius: 999px; background: var(--bleu-pale); color: var(--bleu-fonce); }
+
+    .tableau { border: 2px solid var(--border); border-radius: 16px; overflow: hidden; background: #fff; margin-top: 1.25rem; }
+    .liste th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .liste th, .liste td { padding: .85rem 1rem; }
+    .liste tbody tr:last-child td { border-bottom: 0; }
+    .liste .email { overflow-wrap: anywhere; }
+    .moi { display: inline-block; margin-left: .5rem; padding: .1rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 800; background: var(--jaune); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="card">
+    <div class="entete">
+        <h1>Administrateurs <span class="compteur">{{ administrateurs|length }} compte{{ administrateurs|length > 1 ? 's' : '' }}</span></h1>
+        <a class="btn-1" href="{{ base_url }}admin/administrateurs/nouveau">+ Ajouter un administrateur</a>
+    </div>
+
+    <p class="muted">
+        Les administrateurs gèrent les clients, le catalogue, les commandes et le journal.
+        Un compte administrateur se crée uniquement depuis cette section.
+    </p>
+
+    <div class="tableau">
+        <table class="liste">
+            <thead>
+                <tr><th>Nom</th><th>E-mail</th><th>Téléphone</th>{% if super_admin %}<th>Action</th>{% endif %}</tr>
+            </thead>
+            <tbody>
+            {% for a in administrateurs %}
+                <tr>
+                    <td>{{ a.nom }}{% if a.id == moi %}<span class="moi">Vous</span>{% endif %}</td>
+                    <td class="email">{{ a.email }}</td>
+                    <td>{{ a.telephone ?: '—' }}</td>
+                    {% if super_admin %}
+                    <td>{% if a.id != moi %}<a href="{{ base_url }}clients/{{ a.id }}/supprimer">Supprimer</a>{% endif %}</td>
+                    {% endif %}
+                </tr>
+            {% else %}
+                <tr><td colspan="{{ super_admin ? 4 : 3 }}">Aucun administrateur.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

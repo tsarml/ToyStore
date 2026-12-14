@@ -34,14 +34,6 @@
         <textarea id="adresse" name="adresse" rows="2">{{ client.adresse|default('') }}</textarea>
         {% if errors.adresse is defined %}<div class="error">{{ errors.adresse }}</div>{% endif %}
 
-        <label for="role">Rôle</label>
-        <select id="role" name="role">
-            {% for r in roles %}
-                <option value="{{ r }}" {{ (client.role|default('client')) == r ? 'selected' : '' }}>{{ r }}</option>
-            {% endfor %}
-        </select>
-        {% if errors.role is defined %}<div class="error">{{ errors.role }}</div>{% endif %}
-
         <label for="mot_de_passe">Mot de passe{{ creation ? '' : ' (laisser vide pour ne pas le changer)' }}</label>
         <input id="mot_de_passe" name="mot_de_passe" type="password" {{ creation ? 'required' : '' }}>
         {% if errors.mot_de_passe is defined %}<div class="error">{{ errors.mot_de_passe }}</div>{% endif %}

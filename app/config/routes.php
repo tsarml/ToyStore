@@ -74,6 +74,11 @@ $router->group('', function (Router $router) use ($config) {
         // Journal des actions sensibles (administrateur)
         $router->get('/admin/journal', [JournalController::class, 'index']);
 
+        // Section Admin : liste des administrateurs et création d'un compte administrateur
+        $router->get('/admin/administrateurs', [ClientAdminController::class, 'administrateurs']);
+        $router->get('/admin/administrateurs/nouveau', [ClientAdminController::class, 'nouvelAdmin']);
+        $router->post('/admin/administrateurs', [ClientAdminController::class, 'creerAdmin']);
+
         // Catégories
         $router->get('/categories', [CategorieController::class, 'index']);
         $router->get('/categories/corbeille', [CategorieController::class, 'corbeille']);
@@ -116,8 +121,6 @@ $router->group('', function (Router $router) use ($config) {
         $router->get('/clients/nouveau', [ClientAdminController::class, 'nouveau']);
         $router->post('/clients', [ClientAdminController::class, 'creer']);
         $router->get('/clients/@id:[0-9]+', [ClientAdminController::class, 'show']);
-        $router->get('/clients/@id:[0-9]+/modifier', [ClientAdminController::class, 'modifierForm']);
-        $router->post('/clients/@id:[0-9]+/modifier', [ClientAdminController::class, 'modifier']);
         $router->get('/clients/@id:[0-9]+/supprimer', [ClientAdminController::class, 'supprimerForm']);
         $router->post('/clients/@id:[0-9]+/supprimer', [ClientAdminController::class, 'supprimer']);
 

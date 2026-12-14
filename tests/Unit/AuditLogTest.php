@@ -145,9 +145,15 @@ class AuditLogTest extends TestCase
         $this->session->set('client_id', 1);
         $controller = $this->controllerAdmin();
 
-        // Changement de rôle
-        $this->envoyer(['nom' => 'Rakoto', 'email' => 'rakoto@example.mg', 'role' => 'admin']);
-        $controller->modifier(2);
+        // Création d'un administrateur (il reçoit l'id 3)
+        $this->envoyer([
+            'nom' => 'Nouvel Admin',
+            'email' => 'nouvel@example.mg',
+            'mot_de_passe' => 'MotDePasse-123',
+            'mot_de_passe_confirmation' => 'MotDePasse-123',
+            'mot_de_passe_actuel' => 'admin-secret',
+        ]);
+        $controller->creerAdmin();
 
         // Corbeille, restauration, puis suppression définitive
         $this->envoyer([]);
@@ -161,7 +167,7 @@ class AuditLogTest extends TestCase
         }, $this->db->fetchAll('SELECT * FROM audit_log ORDER BY id'));
 
         $this->assertSame([
-            'role_modifie:1:2:client → admin',
+            'role_modifie:1:3:création d’un compte administrateur',
             'client_supprime:1:2:',
             'client_restaure:1:2:',
             'client_supprime:1:2:',

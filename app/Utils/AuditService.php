@@ -32,7 +32,7 @@ class AuditService
         'categorie_supprimee' => 'Catégorie déplacée dans la corbeille',
         'categorie_supprimee_definitivement' => 'Catégorie supprimée définitivement',
         'commande_annulee' => 'Commande annulée',
-        'role_modifie' => 'Rôle modifié',
+        'role_modifie' => 'Rôle administrateur attribué',
     ];
 
     private SimplePdo $db;
