@@ -25,6 +25,7 @@ use App\Utils\DatabaseFactory;
 use flight\net\Router;
 use App\Middleware\SecurityHeadersMiddleware;
 
+
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
 
@@ -102,8 +103,7 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/mot-de-passe-oublie', [PasswordResetController::class, 'demander']);
         $router->get('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reinitialisationForm']);
         $router->post('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reinitialiser']);
-
-        // Compte client
+// Compte client
         $router->get('/compte', [ClientController::class, 'compte']);
         $router->post('/compte/profil', [ClientController::class, 'modifierProfil']);
         $router->post('/compte/mot-de-passe', [ClientController::class, 'changerMotDePasse']);

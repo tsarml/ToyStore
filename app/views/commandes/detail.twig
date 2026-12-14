@@ -62,6 +62,27 @@
         font-family: inherit;
         font-size: 0.95rem;
     }
+    .historique-statuts {
+        margin: 1.5rem 0;
+        padding: 1rem;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+    }
+
+    .historique-statuts ol {
+        margin: 1rem 0 0;
+        padding-left: 1.5rem;
+    }
+
+    .historique-statuts li {
+        margin-bottom: 1rem;
+    }
+
+    .historique-statuts small {
+        display: block;
+        margin-top: 0.25rem;
+        opacity: 0.75;
+    }
 </style>
 {% endblock %}
 
@@ -296,10 +317,41 @@
         </div>
     {% endif %}
 
+    <section class="historique-statuts">
+        <h2>Historique des statuts</h2>
+
+        {% if historique is empty %}
+            <p class="muted">Aucun changement de statut enregistré.</p>
+        {% else %}
+            <ol>
+                {% for evenement in historique %}
+                    <li>
+                        <strong>
+                            {% if evenement.ancien_statut is null %}
+                                Commande créée —
+                                {{ libelles[evenement.nouveau_statut] ?? evenement.nouveau_statut }}
+                            {% else %}
+                                {{ libelles[evenement.ancien_statut] ?? evenement.ancien_statut }}
+                                →
+                                {{ libelles[evenement.nouveau_statut] ?? evenement.nouveau_statut }}
+                            {% endif %}
+                        </strong>
+
+                        <small>
+                            {{ evenement.created_at|date('d/m/Y H:i') }}
+                            — {{ evenement.utilisateur ?? 'Compte supprimé' }}
+                        </small>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+    </section>
+
     <a href="{{ base_url }}commandes">
         {{ is_admin ? 'Retour aux commandes' : 'Retour à mes commandes' }}
     </a>
 </div>
+
 
 <script nonce="{{ csp_nonce }}">
     document.querySelectorAll('form').forEach(function (form) {

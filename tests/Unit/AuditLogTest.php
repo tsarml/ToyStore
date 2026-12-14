@@ -18,8 +18,8 @@ use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Journal des actions sensibles : ce qui est écrit, ce qui ne l'est jamais,
- * et la liste filtrée et paginée de /admin/journal.
+ * Journal des actions sensibles : ce qui est Ã©crit, ce qui ne l'est jamais,
+ * et la liste filtrÃ©e et paginÃ©e de /admin/journal.
  */
 class AuditLogTest extends TestCase
 {
@@ -105,7 +105,7 @@ class AuditLogTest extends TestCase
         $this->assertSame(200, mb_strlen((string) $ligne['detail']));
         $this->assertNotEmpty($ligne['created_at']);
 
-        // L'adresse IP n'est gardée que sous forme d'empreinte
+        // L'adresse IP n'est gardÃ©e que sous forme d'empreinte
         $this->assertSame(hash('sha256', '203.0.113.7'), $ligne['ip_hash']);
         $this->assertStringNotContainsString('203.0.113.7', (string) json_encode($ligne));
     }
@@ -155,7 +155,7 @@ class AuditLogTest extends TestCase
         ]);
         $controller->creerAdmin();
 
-        // Corbeille, restauration, puis suppression définitive
+        // Corbeille, restauration, puis suppression dÃ©finitive
         $this->envoyer([]);
         $controller->supprimer(2);
         $controller->restaurer(2);
@@ -186,13 +186,13 @@ class AuditLogTest extends TestCase
 
         $tous = $this->audit->lister([], 1);
         $this->assertSame(3, $tous['total']);
-        $this->assertSame(3, (int) $tous['items'][0]['id'], 'la plus récente d\'abord');
+        $this->assertSame(3, (int) $tous['items'][0]['id'], 'la plus rÃ©cente d\'abord');
 
         $this->assertSame(1, $this->audit->lister(['action' => 'connexion_echec'], 1)['total']);
-        // Une action qui n'existe pas est ignorée plutôt que de tout cacher
+        // Une action qui n'existe pas est ignorÃ©e plutÃ´t que de tout cacher
         $this->assertSame(3, $this->audit->lister(['action' => 'nimporte_quoi'], 1)['total']);
 
-        // Utilisateur : celui qui a agi OU le client visé
+        // Utilisateur : celui qui a agi OU le client visÃ©
         $this->assertSame(2, $this->audit->lister(['utilisateur' => 'rakoto'], 1)['total']);
         $this->assertSame(2, $this->audit->lister(['utilisateur' => 'admin@'], 1)['total']);
 
@@ -217,7 +217,7 @@ class AuditLogTest extends TestCase
 
         $this->assertCount(5, $this->audit->lister([], 3, 10)['items']);
 
-        // Une page trop grande ramène à la dernière
+        // Une page trop grande ramÃ¨ne Ã  la derniÃ¨re
         $this->assertSame(3, $this->audit->lister([], 99, 10)['page']);
     }
 
@@ -261,6 +261,7 @@ class AuditLogTest extends TestCase
             $this->session,
             new ClientService($this->db),
             new Csrf($this->session),
+            new EmailVerificationService($this->db),
             $this->audit
         );
     }

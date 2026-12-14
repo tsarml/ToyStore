@@ -88,6 +88,7 @@ class ClientService
             'adresse' => trim((string) ($data['adresse'] ?? '')),
             'mot_de_passe_hash' => password_hash((string) $data['mot_de_passe'], PASSWORD_DEFAULT),
             'role' => 'client',
+            'email_verified_at' => null,
         ]);
 
         return (int) $id;
@@ -114,7 +115,9 @@ class ClientService
     public function authentifier(string $email, string $motDePasse): ?array
     {
         $client = $this->db->fetchRow(
-            'SELECT id, nom, email, role, mot_de_passe_hash FROM clients WHERE email = ? AND deleted_at IS NULL',
+            'SELECT id, nom, email, role, mot_de_passe_hash, email_verified_at
+            FROM clients
+            WHERE email = ? AND deleted_at IS NULL',
             [strtolower(trim($email))]
         );
 
@@ -132,6 +135,7 @@ class ClientService
             'nom' => (string) $client['nom'],
             'email' => (string) $client['email'],
             'role' => (string) $client['role'],
+            'email_verified_at' => $client['email_verified_at'],
         ];
     }
 
@@ -158,7 +162,6 @@ class ClientService
             'mode_paiement_prefere_id' => $client['mode_paiement_prefere_id'] === null ? null : (int) $client['mode_paiement_prefere_id'],
         ];
     }
-
     // -----------------------------------------------------------------
     // Page « Mon compte » du client
     // -----------------------------------------------------------------
@@ -613,7 +616,7 @@ class ClientService
         // LIMIT / OFFSET : entiers déjà castés, donc sans risque d'injection
         $rows = $this->db->fetchAll(
             'SELECT id, nom, email, telephone, role FROM clients WHERE deleted_at IS NULL ORDER BY nom, id LIMIT '
-                . (int) $parPage . ' OFFSET ' . (int) $offset
+            . (int) $parPage . ' OFFSET ' . (int) $offset
         );
 
         $items = [];

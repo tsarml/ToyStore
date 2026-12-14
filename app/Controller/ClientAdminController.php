@@ -11,6 +11,8 @@ use App\Utils\Csrf;
 use flight\Engine;
 use flight\Session;
 
+use App\Utils\EmailVerificationService;
+
 /**
  * Gestion des clients (CRUD) réservée aux administrateurs :
  * liste paginée, détail, création (client ou administrateur), suppression avec confirmation.
@@ -37,19 +39,19 @@ class ClientAdminController
     /** @var Csrf */
     private $csrf;
 
-    /** @var AuditService */
-    private $audit;
-
+    private EmailVerificationService $verification;
+    private AuditService $audit;
     /**
      * @param Engine<object> $app
      */
-    public function __construct(Engine $app, Config $config, Session $session, ClientService $clients, Csrf $csrf, AuditService $audit)
+    public function __construct(Engine $app, Config $config, Session $session, ClientService $clients, Csrf $csrf, EmailVerificationService $verification, AuditService $audit)
     {
         $this->app = $app;
         $this->config = $config;
         $this->session = $session;
         $this->clients = $clients;
         $this->csrf = $csrf;
+        $this->verification = $verification;
         $this->audit = $audit;
     }
 
@@ -129,10 +131,18 @@ class ClientAdminController
             $this->formulaire($data, $errors, 'Ajouter un client', 'clients', true);
             return;
         }
-
         $id = $this->clients->creerGestion($data);
 
-        $this->session->set('flash_succes', 'Le client a été ajouté avec succès.');
+        $email = strtolower(trim($data['email']));
+        $token = $this->verification->creerJeton($id, $email);
+        if ($token !== null) {
+            $lien = $this->config->baseUrl() . 'verifier-email?token=' . rawurlencode($token);
+            if (!$this->verification->journaliserEnvoi($email, $lien, dirname(__DIR__) . '/log')) {
+                error_log('Impossible d’écrire le journal de vérification des e-mails.');
+            }
+        }
+
+        $this->session->set('flash_succes', 'Le client a été ajouté. Il devra vérifier son adresse e-mail.');
         $this->redirect('clients/' . $id);
     }
 

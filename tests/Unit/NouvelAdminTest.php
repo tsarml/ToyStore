@@ -9,6 +9,7 @@ use App\Utils\AuditService;
 use App\Utils\ClientService;
 use App\Utils\Config;
 use App\Utils\Csrf;
+use App\Utils\EmailVerificationService;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -51,6 +52,10 @@ class NouvelAdminTest extends TestCase
             'CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, action TEXT NOT NULL,
              acteur_id INTEGER NULL, cible_type TEXT NULL, cible_id INTEGER NULL, detail TEXT NULL, ip_hash TEXT NULL)'
         );
+        $this->db->runQuery(
+            'CREATE TABLE email_verifications (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER, email TEXT,
+             token_hash TEXT, created_at TEXT, expires_at TEXT, used_at TEXT)'
+        );
         $this->db->insert('clients', [
             'nom' => 'Admin Rabe',
             'email' => 'admin@example.mg',
@@ -83,6 +88,7 @@ class NouvelAdminTest extends TestCase
             $this->session,
             new ClientService($this->db),
             new Csrf($this->session),
+            new EmailVerificationService($this->db),
             new AuditService($this->db)
         );
     }

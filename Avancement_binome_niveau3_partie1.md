@@ -120,10 +120,10 @@ passe par la même vérification. Les administrateurs sont toujours considérés
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | ETU004274 | 14-12-2026 |
+| Enregistrement automatique à chaque changement de statut | [x] | ETU004274 | 14-12-2026 |
+| Affichage chronologique dans le détail d'une commande | [x] | ETU004274 | 14-12-2026 |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | ETU004274 | 14-12-2026 |
 
 **Transitions autorisées (à compléter) :**
 

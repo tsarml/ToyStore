@@ -1,9 +1,7 @@
 -- Vérification de l'adresse e-mail : suivi sur le client et jetons à usage unique
-ALTER TABLE clients ADD COLUMN email_verified_at TEXT DEFAULT NULL;
 ALTER TABLE clients ADD COLUMN email_en_attente TEXT DEFAULT NULL;
 
 -- Les comptes qui existent déjà sont considérés comme vérifiés, sinon ils ne pourraient plus commander
-UPDATE clients SET email_verified_at = datetime('now') WHERE email_verified_at IS NULL;
 
 -- Un jeton = un lien envoyé. On ne garde que son empreinte (hash), jamais le jeton lui-même.
 -- La colonne email dit quelle adresse ce lien confirme : l'adresse actuelle ou la nouvelle adresse en attente.
