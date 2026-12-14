@@ -6,14 +6,13 @@ namespace App\Controller;
 
 use App\Utils\ClientService;
 use App\Utils\Config;
+use App\Utils\EmailVerificationService;
 use flight\Engine;
 use flight\Session;
 
-use App\Utils\EmailVerificationService;
-
 /**
  * Inscription, connexion, déconnexion et page "Mon compte" des clients
- * (profil et changement de mot de passe).
+ * (informations, photo, mode de paiement préféré et mot de passe).
  * Les formulaires sont protégés par un jeton CSRF stocké en session.
  */
 class ClientController
@@ -30,7 +29,8 @@ class ClientController
     /** @var ClientService */
     private $clients;
 
-    private EmailVerificationService $verification;
+    /** @var EmailVerificationService */
+    private $verification;
 
     /**
      * @param Engine<object> $app
@@ -68,42 +68,14 @@ class ClientController
         }
 
         $id = $this->clients->inscrire($data);
+        $email = strtolower(trim($data['email']));
+        $envoye = $this->envoyerVerification($id, $email);
 
-        $token = $this->verification->demanderInscription(
-            $id,
-            (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')
-        );
-
-        if ($token !== null) {
-            $email = strtolower(trim($data['email']));
-            $lien = $this->config->baseUrl()
-                . 'verifier-email?token='
-                . rawurlencode($token);
-
-            $logDir = dirname(__DIR__) . '/log';
-
-            if (!is_dir($logDir)) {
-                mkdir($logDir, 0775, true);
-            }
-
-            $ligne = json_encode([
-                'date' => date('Y-m-d H:i:s'),
-                'email' => $email,
-                'lien' => $lien,
-                'expiration' => date('Y-m-d H:i:s', time() + 1800),
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-            file_put_contents(
-                $logDir . '/email_verification.log',
-                $ligne . PHP_EOL,
-                FILE_APPEND | LOCK_EX
-            );
-        }
-
-        $this->app->render('clients/inscription-terminee', [
-            'email' => $data['email'],
-            'csrf_token' => $this->csrfToken(),
-        ]);
+        $this->ouvrirSession($id);
+        $this->session->set('flash_compte', $envoye
+            ? 'Bienvenue ! Un lien de vérification a été envoyé à ' . $email . '. Vous pourrez commander dès que votre adresse sera confirmée.'
+            : 'Bienvenue ! Utilisez « Renvoyer le lien » pour confirmer votre adresse e-mail.');
+        $this->redirect('compte');
     }
 
     public function connexionForm(): void
@@ -121,14 +93,6 @@ class ClientController
         if ($client === null) {
             $this->render('clients/connexion', [
                 'error' => 'E-mail ou mot de passe incorrect.',
-                'old' => ['email' => $data['email']],
-            ]);
-            return;
-        }
-
-        if ($client['email_verified_at'] === null) {
-            $this->render('clients/connexion', [
-                'error' => 'Veuillez vérifier votre adresse e-mail avant de vous connecter.',
                 'old' => ['email' => $data['email']],
             ]);
             return;
@@ -159,11 +123,7 @@ class ClientController
         $succes = $this->session->get('flash_compte');
         $this->session->delete('flash_compte');
 
-        $this->render('clients/compte', [
-            'client' => $client,
-            'succes' => $succes,
-            'email_en_attente' => $this->verification->emailEnAttente($client['id']),
-        ]);
+        $this->rendreCompte($client, ['succes' => $succes]);
     }
 
     public function modifierProfil(): void
@@ -177,72 +137,36 @@ class ClientController
         }
 
         // Liste blanche : tout autre champ envoyé (role, id...) est ignoré
-        $data = $this->formData(['nom', 'email', 'mot_de_passe_actuel']);
+        $data = $this->formData(['nom', 'telephone', 'adresse', 'email', 'email_secours', 'mot_de_passe_actuel']);
         $errors = $this->clients->validerProfil($client['id'], $data);
+
+        $photo = $this->fichierPhoto();
+        if ($photo !== null) {
+            $erreurPhoto = $this->clients->validerPhoto($photo);
+            if ($erreurPhoto !== null) {
+                $errors['photo'] = $erreurPhoto;
+            }
+        }
 
         if ($errors !== []) {
             unset($data['mot_de_passe_actuel']);
-            $this->render('clients/compte', [
-                'client' => $client,
-                'errors_profil' => $errors,
-                'old' => $data,
-            ]);
+            $this->rendreCompte($client, ['errors_profil' => $errors, 'old' => $data], 'informations');
             return;
         }
 
-        $this->clients->modifierProfil($client['id'], $data);
-
-        if (
-            strtolower(trim($data['email']))
-            !== strtolower(trim($client['email']))
-        ) {
-            $token = $this->verification->demanderChangement(
-                $client['id'],
-                $data['email'],
-                (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')
-            );
-
-            if ($token !== null) {
-                $lien = $this->config->baseUrl()
-                    . 'verifier-email?token='
-                    . rawurlencode($token);
-
-                $logDir = dirname(__DIR__) . '/log';
-
-                if (!is_dir($logDir)) {
-                    mkdir($logDir, 0775, true);
-                }
-
-                $ligne = json_encode([
-                    'date' => date('Y-m-d H:i:s'),
-                    'email' => strtolower(trim($data['email'])),
-                    'lien' => $lien,
-                    'expiration' => date('Y-m-d H:i:s', time() + 1800),
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-                file_put_contents(
-                    $logDir . '/email_verification.log',
-                    $ligne . PHP_EOL,
-                    FILE_APPEND | LOCK_EX
-                );
-
-                $this->session->set(
-                    'flash_compte',
-                    'Votre nom a été modifié. Un lien de vérification a été envoyé à votre nouvelle adresse.'
-                );
-            } else {
-                $this->session->set(
-                    'flash_compte',
-                    'Votre nom a été modifié, mais la demande de changement d’adresse n’a pas pu être créée. Réessayez plus tard.'
-                );
-            }
-        } else {
-            $this->session->set(
-                'flash_compte',
-                'Votre profil a été mis à jour.'
-            );
+        if ($photo !== null) {
+            $this->clients->enregistrerPhoto($client['id'], $photo, dirname(__DIR__, 2) . '/public/uploads/avatars');
         }
-        $this->redirect('compte');
+        $enAttente = $this->clients->modifierProfil($client['id'], $data);
+
+        $message = 'Vos informations ont été enregistrées.';
+        if ($enAttente !== null) {
+            $message .= $this->envoyerVerification($client['id'], $enAttente)
+                ? ' Un lien de confirmation a été envoyé à ' . $enAttente . ' : votre adresse actuelle reste utilisée jusqu’à la confirmation.'
+                : ' Votre nouvelle adresse ' . $enAttente . ' reste à confirmer : utilisez « Renvoyer le lien » dans un instant.';
+        }
+        $this->session->set('flash_compte', $message);
+        $this->redirect('compte#informations');
     }
 
     public function changerMotDePasse(): void
@@ -259,14 +183,130 @@ class ClientController
         $errors = $this->clients->validerChangementMotDePasse($client['id'], $data);
 
         if ($errors !== []) {
-            $this->render('clients/compte', ['client' => $client, 'errors_mdp' => $errors]);
+            $this->rendreCompte($client, ['errors_mdp' => $errors], 'securite');
             return;
         }
 
         $this->clients->changerMotDePasse($client['id'], $data['nouveau_mot_de_passe']);
         $this->session->regenerate(true);
         $this->session->set('flash_compte', 'Votre mot de passe a été changé.');
+        $this->redirect('compte#securite');
+    }
+
+    public function modifierPaiementPrefere(): void
+    {
+        $this->verifierCsrf();
+
+        $client = $this->clientConnecte();
+        if ($client === null) {
+            $this->redirect('connexion');
+            return;
+        }
+
+        $data = $this->formData(['mode_paiement_id']);
+        if (!$this->clients->definirModePaiementPrefere($client['id'], (int) $data['mode_paiement_id'])) {
+            $this->rendreCompte($client, [
+                'errors_paiement' => ['mode_paiement_id' => 'Choisissez un mode de paiement dans la liste.'],
+            ], 'paiements');
+            return;
+        }
+
+        $this->session->set('flash_compte', 'Votre mode de paiement préféré a été enregistré.');
+        $this->redirect('compte#paiements');
+    }
+
+    /**
+     * Page ouverte depuis le lien reçu par e-mail (aussi valable sans être connecté).
+     */
+    public function verifierEmail(): void
+    {
+        $token = trim((string) ($this->app->request()->query['token'] ?? ''));
+
+        $this->render('clients/verification-email', [
+            'resultat' => $this->verification->confirmer($token),
+        ]);
+    }
+
+    public function renvoyerVerification(): void
+    {
+        $this->verifierCsrf();
+
+        $client = $this->clientConnecte();
+        if ($client === null) {
+            $this->redirect('connexion');
+            return;
+        }
+
+        $adresse = $this->verification->etat($client['id'])['a_verifier'];
+        if ($adresse === null) {
+            $this->session->set('flash_compte', 'Votre adresse e-mail est déjà vérifiée.');
+            $this->redirect('compte');
+            return;
+        }
+
+        if (!$this->envoyerVerification($client['id'], $adresse)) {
+            $this->rendreCompte($client, [
+                'erreur_verification' => 'Un lien a déjà été envoyé récemment. Patientez une minute avant d’en demander un autre (cinq envois par heure au maximum).',
+            ]);
+            return;
+        }
+
+        $this->session->set('flash_compte', 'Un nouveau lien a été envoyé à ' . $adresse . '.');
         $this->redirect('compte');
+    }
+
+    /**
+     * Crée un lien de vérification et l'« envoie » (écrit dans app/log).
+     * Retourne false si la limite d'envois est atteinte.
+     */
+    private function envoyerVerification(int $clientId, string $email): bool
+    {
+        $token = $this->verification->creerJeton($clientId, $email);
+        if ($token === null) {
+            return false;
+        }
+
+        $lien = $this->config->baseUrl() . 'verifier-email?token=' . rawurlencode($token);
+
+        if (!$this->verification->journaliserEnvoi($email, $lien, dirname(__DIR__) . '/log')) {
+            error_log('Impossible d’écrire le journal de vérification des e-mails.');
+        }
+
+        return true;
+    }
+
+    /**
+     * @param array<string,mixed> $client
+     * @param array<string,mixed> $extra Erreurs, anciennes valeurs, message de succès
+     */
+    private function rendreCompte(array $client, array $extra = [], string $section = 'commandes'): void
+    {
+        $this->render('clients/compte', $extra + [
+            'client' => $client,
+            'section' => $section,
+            'verification' => $this->verification->etat($client['id']),
+            'commandes' => $this->clients->commandesPourCompte($client['id']),
+            'modes_utilises' => $this->clients->modesPaiementUtilises($client['id']),
+            'modes_proposes' => $this->clients->modesPaiementProposes(),
+        ]);
+    }
+
+    /**
+     * La photo envoyée avec le formulaire, ou null si aucun fichier n'a été choisi.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function fichierPhoto(): ?array
+    {
+        $files = $this->app->request()->files;
+        $brut = is_object($files) && method_exists($files, 'getData') ? $files->getData() : (array) $files;
+        $photo = $brut['photo'] ?? null;
+
+        if (!is_array($photo) || (int) ($photo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        return $photo;
     }
 
     /**

@@ -24,7 +24,6 @@ use App\Utils\DatabaseFactory;
 use flight\net\Router;
 use App\Middleware\SecurityHeadersMiddleware;
 
-use App\Controller\EmailVerificationController;
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
@@ -95,26 +94,15 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/mot-de-passe-oublie', [PasswordResetController::class, 'demander']);
         $router->get('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reinitialisationForm']);
         $router->post('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reinitialiser']);
-
-        $router->get(
-            '/verifier-email',
-            [EmailVerificationController::class, 'verifier']
-        );
-
-        $router->get(
-            '/renvoyer-verification',
-            [EmailVerificationController::class, 'renvoyerForm']
-        );
-
-        $router->post(
-            '/renvoyer-verification',
-            [EmailVerificationController::class, 'renvoyer']
-        );
-
-        // Compte client
+// Compte client
         $router->get('/compte', [ClientController::class, 'compte']);
         $router->post('/compte/profil', [ClientController::class, 'modifierProfil']);
         $router->post('/compte/mot-de-passe', [ClientController::class, 'changerMotDePasse']);
+        $router->post('/compte/paiement-prefere', [ClientController::class, 'modifierPaiementPrefere']);
+        $router->post('/compte/renvoyer-verification', [ClientController::class, 'renvoyerVerification']);
+
+        // Lien de vérification reçu par e-mail
+        $router->get('/verifier-email', [ClientController::class, 'verifierEmail']);
 
         // Administration des clients
         $router->get('/clients/corbeille', [ClientAdminController::class, 'corbeille']);

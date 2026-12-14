@@ -4,77 +4,134 @@
 
 {% block head %}
 <style nonce="{{ csp_nonce }}">
-    main.container { max-width: 1000px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-    th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; font-size: 0.9rem; }
-    tbody tr { position: relative; }
-    tbody tr:hover { background: var(--kraft); }
-    td a.row-link::after { content: ""; position: absolute; inset: 0; }
-    .num { text-align: right; }
-    .pagination { display: flex; gap: 0.75rem; align-items: center; margin-top: 1rem; }
-    .btn { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 6px; background: var(--accent); color: #fff; border: 0; font: inherit; cursor: pointer; }
-    .btn:hover { text-decoration: none; opacity: 0.9; }
-    .btn.disabled { background: var(--border); color: var(--muted); pointer-events: none; }
-    .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; align-items: end; margin: 1rem 0; }
-    .filtres label { font-size: 0.8rem; font-weight: 700; display: block; }
-    .filtres input { width: 100%; padding: 0.5rem 0.7rem; margin-top: 0.2rem; border: 1px solid var(--border); border-radius: 8px; background: var(--field); color: var(--text); font: inherit; }
+    main.container { max-width: 1240px; }
+    .page { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    .page .card { margin: 0; border-radius: 20px; }
+    .panneau h2 { margin: 0 0 1rem; font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; }
+
+    /* En-tête : titre à gauche, actions à droite */
+    .entete { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .entete h1 { margin: 0; display: flex; align-items: center; gap: .65rem; }
+    .compteur { font-size: .85rem; font-weight: 800; padding: .1rem .7rem; border-radius: 999px; background: var(--bleu-pale); color: var(--bleu-fonce); }
+    .actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+
+    /* Filtres */
+    .filtres label { display: block; margin: .8rem 0 .25rem; font-size: .85rem; font-weight: 800; }
+    .filtres input { width: 100%; min-height: 42px; }
+    .filtres .btn-1 { width: 100%; margin-top: 1.2rem; }
+    .filtres .btn-3 { display: flex; margin-top: .4rem; }
+
+    .recherche { display: flex; gap: .5rem; }
+    .recherche input { flex: 1; min-width: 0; border-radius: 999px; }
+
+    /* Liste */
+    .tableau { border: 2px solid var(--border); border-radius: 16px; overflow: hidden; background: #fff; }
+    .liste th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .liste th, .liste td { padding: .85rem 1rem; }
+    .liste tbody tr { position: relative; transition: background-color .15s; }
+    .liste tbody tr:last-child td { border-bottom: 0; }
+    .liste tbody tr:hover { background: var(--bleu-pale); }
+    .liste .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .client { display: flex; align-items: center; gap: .75rem; }
+    .avatar { flex: none; width: 42px; height: 42px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 800; background: var(--jaune); }
+    .liste tbody tr:nth-child(4n+2) .avatar { background: var(--menthe); }
+    .liste tbody tr:nth-child(4n+3) .avatar { background: var(--rose); }
+    .liste tbody tr:nth-child(4n+4) .avatar { background: #BFD0FA; }
+    .row-link { display: block; font-weight: 800; }
+    .row-link::after { content: ""; position: absolute; inset: 0; }
+    .email { display: block; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+    .nb { display: inline-block; min-width: 2rem; padding: .1rem .5rem; text-align: center; border-radius: 999px; background: var(--kraft); font-weight: 800; }
+    .total { font-weight: 800; }
+    .vide { text-align: center; padding: 2rem 1rem; color: var(--muted); }
+
+    .pagination { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: 1.25rem; }
+
+    @media (max-width: 1000px) { .page { grid-template-columns: minmax(0, 1fr); } .panneau { order: 2; } }
+    /* Téléphone : une fiche par client au lieu d'un tableau à faire défiler */
+    @media (max-width: 760px) {
+        main table.liste { display: block; white-space: normal; }
+        .liste thead { display: none; }
+        .liste tbody, .liste td { display: block; }
+        .liste tbody tr { display: grid; grid-template-columns: 1fr 1fr; padding: .5rem 0; border-bottom: 1px solid var(--border); }
+        .liste tbody tr:last-child { border-bottom: 0; }
+        .liste td, .liste .num { border: 0; padding: .25rem 1rem; text-align: left; }
+        .liste td:first-child, .liste .vide { grid-column: 1 / -1; }
+        .liste td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; font-weight: 700; color: var(--muted); }
+    }
 </style>
 {% endblock %}
 
 {% block body %}
-<div class="card">
-    <h1>Clients</h1>
-    <p class="muted">{{ total }} client{{ total > 1 ? 's' : '' }}</p>
+<div class="page">
+    <aside class="card panneau">
+        <h2><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Filtres</h2>
+        <form method="get" action="{{ base_url }}clients" class="filtres" id="filtres">
+            <label for="date_debut">Achat du</label>
+            <input id="date_debut" name="date_debut" type="date" value="{{ filtres.date_debut }}">
+            <label for="date_fin">au</label>
+            <input id="date_fin" name="date_fin" type="date" value="{{ filtres.date_fin }}">
+            <label for="prix_min">Dépensé min (Ar)</label>
+            <input id="prix_min" name="prix_min" type="number" step="100" min="0" value="{{ filtres.prix_min }}">
+            <label for="prix_max">Dépensé max (Ar)</label>
+            <input id="prix_max" name="prix_max" type="number" step="100" min="0" value="{{ filtres.prix_max }}">
+            <button type="submit" class="btn-1">Filtrer</button>
+            <a class="btn-3" href="{{ base_url }}clients">Réinitialiser</a>
+        </form>
+    </aside>
 
-    <form method="get" action="{{ base_url }}clients" class="filtres">
-        <div><label for="nom">Nom</label>
-            <input id="nom" name="nom" value="{{ filtres.nom }}" placeholder="Rechercher…"></div>
-        <div><label for="date_debut">Achat du</label>
-            <input id="date_debut" name="date_debut" type="date" value="{{ filtres.date_debut }}"></div>
-        <div><label for="date_fin">au</label>
-            <input id="date_fin" name="date_fin" type="date" value="{{ filtres.date_fin }}"></div>
-        <div><label for="prix_min">Dépensé min (Ar)</label>
-            <input id="prix_min" name="prix_min" type="number" step="100" min="0" value="{{ filtres.prix_min }}"></div>
-        <div><label for="prix_max">Dépensé max (Ar)</label>
-            <input id="prix_max" name="prix_max" type="number" step="100" min="0" value="{{ filtres.prix_max }}"></div>
-        <div>
-            <button type="submit" class="btn">Filtrer</button>
-            <a href="{{ base_url }}clients">Réinitialiser</a>
+    <div class="card">
+    <div class="entete">
+        <h1>Nos clients <span class="compteur">{{ total }} client{{ total > 1 ? 's' : '' }}</span></h1>
+        <div class="actions">
+            <a class="btn-3" href="{{ base_url }}clients/corbeille">Corbeille</a>
+            <a class="btn-1" href="{{ base_url }}clients/nouveau">+ Ajouter un client</a>
         </div>
-    </form>
+    </div>
 
-    <p><a class="btn" href="{{ base_url }}clients/nouveau">Ajouter un client</a> <a href="{{ base_url }}clients/corbeille">Corbeille</a></p>
+    <p class="recherche">
+        <input name="nom" form="filtres" value="{{ filtres.nom }}" placeholder="Rechercher un client…" aria-label="Rechercher un client">
+        <button type="submit" form="filtres" class="btn-1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Rechercher</button>
+    </p>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Nom</th><th>E-mail</th><th>Téléphone</th>
-                <th class="num">Commandes</th><th class="num">Total dépensé</th><th>Dernier achat</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for c in clients %}
-            <tr>
-                <td><a class="row-link" href="{{ base_url }}clients/{{ c.id }}">{{ c.nom }}</a></td>
-                <td>{{ c.email }}</td>
-                <td>{{ c.telephone }}</td>
-                <td class="num">{{ c.nb_commandes }}</td>
-                <td class="num">{{ c.total_depense|number_format(0, ',', ' ') }} Ar</td>
-                <td>{{ c.derniere_commande ? c.derniere_commande|slice(0, 10) : '—' }}</td>
-            </tr>
-        {% else %}
-            <tr><td colspan="6" class="muted">Aucun client ne correspond à ces filtres.</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <div class="tableau">
+        <table class="liste">
+            <thead>
+                <tr>
+                    <th>Client</th><th>Téléphone</th>
+                    <th class="num">Commandes</th><th class="num">Total dépensé</th><th class="num">Dernier achat</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for c in clients %}
+                <tr>
+                    <td>
+                        <div class="client">
+                            <span class="avatar" aria-hidden="true">{{ c.nom|slice(0, 1)|upper }}</span>
+                            <div>
+                                <a class="row-link" href="{{ base_url }}clients/{{ c.id }}">{{ c.nom }}</a>
+                                <span class="email">{{ c.email }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td data-label="Téléphone">{{ c.telephone ?: '—' }}</td>
+                    <td class="num" data-label="Commandes"><span class="nb">{{ c.nb_commandes }}</span></td>
+                    <td class="num total" data-label="Total dépensé">{{ c.total_depense|number_format(0, ',', ' ') }} Ar</td>
+                    <td class="num" data-label="Dernier achat">{{ c.derniere_commande ? c.derniere_commande|date('d/m/Y') : '—' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="vide">Aucun client ne correspond à ces filtres.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     {% if pages > 1 %}
     <div class="pagination">
-        <a class="btn {{ page <= 1 ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page - 1 }}{{ qs ? '&' ~ qs : '' }}">← Précédent</a>
+        <a class="btn-2 {{ page <= 1 ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page - 1 }}{{ qs ? '&' ~ qs : '' }}">← Précédent</a>
         <span class="muted">Page {{ page }} / {{ pages }}</span>
-        <a class="btn {{ page >= pages ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page + 1 }}{{ qs ? '&' ~ qs : '' }}">Suivant →</a>
+        <a class="btn-2 {{ page >= pages ? 'disabled' : '' }}" href="{{ base_url }}clients?page={{ page + 1 }}{{ qs ? '&' ~ qs : '' }}">Suivant →</a>
     </div>
     {% endif %}
+    </div>
 </div>
 {% endblock %}

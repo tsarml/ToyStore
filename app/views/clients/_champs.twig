@@ -1,0 +1,27 @@
+{# Champs de la page Mon compte : chaque champ a sa zone d'erreur juste en dessous (remplie par le serveur ou par le script). #}
+{% macro texte(id, label, valeur, erreur, options) %}
+    {% set o = options|default({}) %}
+    <div class="champ">
+        <label for="{{ id }}">{{ label }}</label>
+        <input id="{{ id }}" name="{{ id }}" type="{{ o.type|default('text') }}" value="{{ valeur }}"
+               {% if o.autocomplete is defined %}autocomplete="{{ o.autocomplete }}"{% endif %}
+               {% if o.maxlength is defined %}maxlength="{{ o.maxlength }}"{% endif %}
+               {% if o.original is defined %}data-original="{{ o.original }}"{% endif %}
+               {% if erreur %}aria-invalid="true"{% endif %} aria-describedby="err-{{ id }}">
+        <div class="error" id="err-{{ id }}" aria-live="polite">{% if erreur %}⚠ {{ erreur }}{% endif %}</div>
+    </div>
+{% endmacro %}
+
+{# Mot de passe avec bouton Afficher / Masquer #}
+{% macro mdp(id, label, erreur, autocomplete, aide) %}
+    <div class="champ">
+        <label for="{{ id }}">{{ label }}</label>
+        <div class="mdp">
+            <input id="{{ id }}" name="{{ id }}" type="password" autocomplete="{{ autocomplete }}"
+                   {% if erreur %}aria-invalid="true"{% endif %} aria-describedby="err-{{ id }}">
+            <button type="button" class="oeil btn-2" data-bascule="{{ id }}" aria-label="Afficher le mot de passe">Afficher</button>
+        </div>
+        {% if aide %}<div class="aide">{{ aide }}</div>{% endif %}
+        <div class="error" id="err-{{ id }}" aria-live="polite">{% if erreur %}⚠ {{ erreur }}{% endif %}</div>
+    </div>
+{% endmacro %}

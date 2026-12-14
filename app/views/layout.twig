@@ -3,28 +3,56 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#FAF6F0">
+    <meta name="theme-color" content="#F8EEDF">
     <title>{% block title %}ToyStore — L'univers du jouet à Madagascar{% endblock %}</title>
     <style nonce="{{ csp_nonce }}">
+        /* =====================================================================
+           CHARTE TOYSTORE
+           4 couleurs : bleu (principale), jaune, menthe, rose
+           1 accent   : orange  (fonds vifs avec texte brun, version foncée pour le texte blanc)
+           Neutres    : crème (page), carton (cartes), brun (texte)
+           ===================================================================== */
         :root {
-            --bg: #FAF6F0;
-            --panel: #FDFBF7;
-            --text: #3E2723;
-            --muted: #795548;
-            --accent: #E07A5F;
-            --accent-hover: #D16649;
-            --accent-strong: #B84E33; /* version foncée de l'accent pour le texte et les boutons (contraste >= 4,5) */
-            --accent-strong-hover: #A63F28;
-            --border: #D8C3A5;
+            /* neutres */
+            --bg: #F8EEDF;
+            --panel: #FBF5EA;
+            --text: #4A2E1F;
+            --muted: #6E5443;
+            --border: #E2CDB0;
             --field: #FFFFFF;
-            --danger: #C0392B;
-            --kraft: #EFE4D4;
+            --carton: #E3C79F;
+            --carton-bord: #B8956A;
+            --kraft: #F1E3CD;
             --kraft-dark: #A6865B;
-            --sage: #81B29A;
-            --sage-dark: #5E9178;
-            --mustard: #F2CC8F;
-            --espresso: #3E2723;
-            --espresso-light: #5D4037;
+            --espresso: #4A2E1F;
+            --espresso-light: #6E5443;
+
+            /* les 4 couleurs */
+            --bleu: #9C5333;
+            --bleu-fonce: #7D3F24;
+            --bleu-pale: #F3E3D3;
+            --jaune: #FFC93C;
+            --menthe: #4CC9A0;
+            --rose: #FF8FB1;
+
+            /* l'accent */
+            --orange: #FF7A29;          /* fond de bouton : texte brun dessus (5,25) */
+            --orange-hover: #FF6A10;
+            --accent: #9C5333;          /* texte et fonds avec texte blanc (5,18) */
+            --accent-hover: #7D3F24;
+            --accent-strong: #9C5333;
+            --accent-strong-hover: #7D3F24;
+
+            /* états */
+            --danger: #B3261E;
+            --sage: #4CC9A0;            /* anciens noms, gardés pour les autres pages */
+            --sage-dark: #126A4F;
+            --mustard: #FFC93C;
+
+            /* textures du carton */
+            --texture-photo: none;      /* pour une vraie photo : url("{{ base_url }}images/texture/carton.webp") */
+            --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .13 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            --cannelures: repeating-linear-gradient(90deg, rgba(120, 80, 40, .07) 0 2px, transparent 2px 7px);
         }
         * { box-sizing: border-box; }
         body {
@@ -37,14 +65,81 @@
             line-height: 1.5;
             min-height: 100vh;
         }
-        a { color: var(--accent-strong); text-decoration: none; }
+        a { color: var(--bleu); text-decoration: none; }
         a:hover { text-decoration: underline; }
-        .ribbon { background: var(--espresso); color: #FAF6F0; font-size: 0.8rem; text-align: center; padding: 0.45rem 1rem; }
+        :focus-visible { outline: 3px solid var(--bleu); outline-offset: 2px; }
+        h1, h2, h3 { letter-spacing: -0.01em; }
+
+        /* ===== Carton : à poser sur n'importe quel bloc (cartes produit, colis) ===== */
+        .carton {
+            background-color: var(--carton);
+            background-image: var(--texture-photo), var(--grain), var(--cannelures);
+            background-size: 420px auto, 200px 200px, auto;
+            border: 2px solid var(--carton-bord);
+            color: var(--text);
+        }
+        /* Bande de scotch collée sur le haut du bloc, une couleur de la charte par carte */
+        .scotch { position: relative; }
+        .scotch::before {
+            content: ""; position: absolute; z-index: 2; top: -11px; left: 50%;
+            width: 72px; height: 22px; transform: translateX(-50%) rotate(-3deg);
+            background: rgba(255, 201, 60, .8); pointer-events: none;
+            clip-path: polygon(3% 0, 97% 0, 100% 12%, 97% 25%, 100% 38%, 97% 50%, 100% 62%, 97% 75%, 100% 88%, 97% 100%, 3% 100%, 0 88%, 3% 75%, 0 62%, 3% 50%, 0 38%, 3% 25%, 0 12%);
+        }
+        .scotch:nth-child(4n+2)::before { background: rgba(76, 201, 160, .8); transform: translateX(-50%) rotate(2deg); }
+        .scotch:nth-child(4n+3)::before { background: rgba(255, 143, 177, .8); }
+        .scotch:nth-child(4n+4)::before { background: rgba(43, 89, 217, .55); transform: translateX(-50%) rotate(2deg); }
+        /* Photo collée sur le carton : cadre blanc + petite ombre */
+        .photo-collee { background: #fff; padding: 6px; border-radius: 6px; box-shadow: 0 1px 3px rgba(59, 42, 32, .35); }
+
+        /* ===== Statuts de stock (même vocabulaire partout) ===== */
+        .statut { display: inline-block; padding: .15rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 800; color: var(--text); }
+        .statut.ok { background: var(--menthe); }
+        .statut.bas { background: var(--jaune); }
+        .statut.rupture { background: var(--rose); }
+
+        /* ===== Boutons : trois niveaux seulement =====
+           1  principal   .btn-1  orange plein   -> une seule action par écran (Ajouter au panier, Payer)
+           2  secondaire  .btn-2  contour bleu   -> Voir le détail, Filtrer, Modifier
+           3  discret     .btn-3  texte souligné -> Réinitialiser, Annuler, Retour
+           Variante .danger : rouge, pour supprimer (reste au niveau 2) */
+        .btn-1, .btn-2, .btn-3, .btn-solid, .btn-outline, main .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+            min-height: 44px; padding: .55rem 1.2rem; border-radius: 999px;
+            font: inherit; font-weight: 800; font-size: .95rem; line-height: 1.2;
+            border: 2px solid transparent; cursor: pointer; text-decoration: none;
+            transition: background-color .15s, transform .1s, box-shadow .15s;
+        }
+        /* Niveau 1 : bouton plein terracotta */
+        .btn-1, .btn-solid, main .btn { color: #fff; background: var(--bleu); border-color: var(--bleu); box-shadow: 0 2px 5px rgba(74, 46, 31, .25); }
+        .btn-1:hover, .btn-solid:hover, main .btn:hover { background: var(--bleu-fonce); text-decoration: none; }
+        .btn-1:active, .btn-solid:active, main .btn:active { transform: translateY(1px); }
+        .btn-2, .btn-outline { background: var(--panel); color: var(--text); border-color: var(--border); }
+        .btn-2:hover, .btn-outline:hover { background: var(--bleu-pale); text-decoration: none; }
+        .btn-3 { background: none; color: var(--bleu); padding-left: .6rem; padding-right: .6rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+        .btn-3:hover { background: var(--bleu-pale); }
+        .btn-2.danger, .btn-outline.danger { color: var(--danger); border-color: var(--danger); }
+        .btn-2.danger:hover { background: #FBE9E7; }
+        main .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); box-shadow: none; text-shadow: none; }
+        .btn-1.disabled, .btn-2.disabled, main .btn.disabled { background: var(--kraft); color: var(--muted); border-color: var(--border); box-shadow: none; text-shadow: none; filter: none; pointer-events: none; }
+        .btn-2.disabled { background: transparent; }
+
+        /* ===== Champs et tableaux : même allure sur toutes les pages (zéro spécificité, une page peut les adapter) ===== */
+        :where(main) :where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea) {
+            font: inherit; color: var(--text); background: var(--field);
+            padding: .6rem .8rem; border: 2px solid var(--border); border-radius: 12px;
+        }
+        :where(main) :where(input, select, textarea):focus { border-color: var(--bleu); outline: none; box-shadow: 0 0 0 3px var(--bleu-pale); }
+        :where(main) table { width: 100%; border-collapse: collapse; }
+        :where(main) th { text-align: left; background: var(--kraft); font-weight: 800; }
+        :where(main) th, :where(main) td { padding: .6rem .8rem; border-bottom: 1px solid var(--border); }
+
+        .ribbon { background: var(--bleu); color: #fff; font-size: 0.85rem; font-weight: 600; text-align: center; padding: 0.45rem 1rem; }
         header.site-header {
             position: sticky; top: 0; z-index: 10;
-            background: rgba(250, 246, 240, 0.95);
+            background: rgba(255, 248, 236, 0.95);
             backdrop-filter: blur(6px);
-            border-bottom: 1px solid var(--border);
+            border-bottom: 2px solid var(--carton-bord);
         }
         .header-inner {
             max-width: 1180px; margin: 0 auto; padding: 0.9rem 1.5rem;
@@ -53,32 +148,24 @@
         .brand { display: flex; align-items: center; gap: 0.7rem; color: var(--espresso); }
         .brand:hover { text-decoration: none; }
         .brand-logo {
-            width: 42px; height: 42px; border-radius: 14px; background: var(--kraft);
-            border: 2px solid var(--kraft-dark); display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+            width: 42px; height: 42px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
         }
         .brand-name { font-weight: 800; font-size: 1.5rem; line-height: 1; }
-        .brand-name span { color: var(--accent-strong); }
-        .brand-sub { display: block; font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-top: 3px; }
-        nav.main-nav { display: flex; gap: 1.5rem; font-size: 0.95rem; font-weight: 600; }
-        nav.main-nav a { color: var(--espresso-light); padding: 0.2rem 0; border-bottom: 2px solid transparent; }
-        nav.main-nav a:hover { color: var(--accent-strong); text-decoration: none; border-bottom-color: var(--border); }
+        .brand-name span { color: var(--bleu); }
+        .brand-sub { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 700; margin-top: 3px; }
+        nav.main-nav { display: flex; gap: 1.5rem; font-size: 0.95rem; font-weight: 700; }
+        nav.main-nav a { color: var(--espresso-light); padding: 0.2rem 0; border-bottom: 3px solid transparent; }
+        nav.main-nav a:hover { color: var(--bleu); text-decoration: none; border-bottom-color: var(--jaune); }
         .auth-actions { display: flex; gap: 0.6rem; }
-        .btn-outline, .btn-solid {
-            display: inline-block; padding: 0.55rem 1.1rem; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
-            border: 1px solid var(--kraft-dark); cursor: pointer; font-family: inherit;
-        }
-        .btn-outline { background: var(--panel); color: var(--espresso); }
-        .btn-outline:hover { background: #F3EBE0; text-decoration: none; }
-        .btn-solid { background: var(--accent-strong); color: #fff; border-color: var(--accent-strong); }
-        .btn-solid:hover { background: var(--accent-strong-hover); text-decoration: none; }
         main.container { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
-            border: 1px solid var(--border);
+            border: 2px solid var(--border);
             border-radius: 16px;
             padding: 1.5rem;
             margin-bottom: 1rem;
-            box-shadow: 0 10px 30px -5px rgba(62, 39, 35, 0.08);
+            box-shadow: 0 10px 30px -5px rgba(59, 42, 32, 0.08);
         }
         h1 { margin-top: 0; font-size: 1.75rem; }
         .muted { color: var(--muted); font-size: 0.9rem; }
@@ -89,15 +176,15 @@
         /* ===== Mobile : icônes en haut, onglets en bas ===== */
         .tabbar, .mobile-actions { display: none; }
         .icon-btn {
-            position: relative; width: 40px; height: 40px; border-radius: 999px;
-            border: 1px solid var(--border); background: var(--panel); color: var(--espresso);
+            position: relative; width: 44px; height: 44px; border-radius: 999px;
+            border: 2px solid var(--border); background: var(--panel); color: var(--espresso);
             display: inline-flex; align-items: center; justify-content: center;
         }
-        .icon-btn:hover { text-decoration: none; background: #F3EBE0; }
+        .icon-btn:hover { text-decoration: none; background: var(--bleu-pale); }
         .icon-btn svg, .tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .badge-nb {
             position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px;
-            border-radius: 999px; background: var(--accent-strong); color: #fff;
+            border-radius: 999px; background: var(--accent); color: #fff;
             font-size: 0.7rem; font-weight: 800; line-height: 18px; text-align: center;
         }
         @media (max-width: 900px) {
@@ -117,17 +204,17 @@
 
             .tabbar {
                 display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-                background: rgba(253, 251, 247, 0.97); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-                border-top: 1px solid var(--border);
+                background: rgba(255, 252, 246, 0.97); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+                border-top: 2px solid var(--carton-bord);
                 padding: 0.3rem 0.25rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
             }
             .tabbar a {
                 position: relative; flex: 1; min-height: 44px; padding: 0.2rem 0;
                 display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-                font-size: 0.7rem; font-weight: 700; color: var(--muted);
+                font-size: 0.72rem; font-weight: 700; color: var(--muted);
             }
             .tabbar a:hover { text-decoration: none; }
-            .tabbar a.actif { color: var(--accent-strong); }
+            .tabbar a.actif { color: var(--bleu); }
             .tabbar .badge-nb { top: -2px; right: calc(50% - 22px); }
             body.sticky-cta .tabbar { display: none; }
 
@@ -135,9 +222,26 @@
             .card { padding: 1.1rem; border-radius: 18px; }
             h1 { font-size: 1.4rem; }
             input, select, textarea { font-size: 16px; } /* évite le zoom automatique sur iPhone */
-            .btn, .btn-solid, .btn-outline { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
             main table:not(.panier-table) { display: block; overflow-x: auto; white-space: nowrap; }
         }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition: none !important; animation: none !important; }
+        }
+
+        /* ===== Allure « atelier » : en-tête, icônes, décor ===== */
+        .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .ribbon { display: none; }
+        .brand-name span { color: #C0643C; }
+        .brand-sub { text-transform: uppercase; letter-spacing: .16em; }
+        header.site-header { border-bottom: 1px solid var(--border); }
+        nav.main-nav a { display: inline-flex; align-items: center; gap: .4rem; }
+        nav.main-nav a[aria-current=page] { color: var(--text); border-bottom-color: var(--bleu); }
+        nav.main-nav a:hover { border-bottom-color: var(--border); }
+        .header-inner { max-width: 1280px; }
+        nav.main-nav { gap: 1.15rem; }
+        .auth-actions .btn-2 { background: var(--bleu); border-color: var(--bleu); color: #fff; }
+        .auth-actions a[aria-current=page] { background: var(--jaune); border-color: var(--text); color: var(--text); }
+        .card { border-width: 1px; }
     </style>
     {% block head %}{% endblock %}
 </head>
@@ -145,12 +249,11 @@
     {# Un client connecté (pas l'administrateur) : panier et « Mes commandes » #}
     {% set client_connecte = client_id and not is_admin %}
 
-    <div class="ribbon">Emballage cadeau en papier kraft recyclé offert • Livraison à Antananarivo et partout à Madagascar</div>
 
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="{{ base_url }}{{ is_admin ? 'tableau-de-bord' : 'accueil' }}">
-                <span class="brand-logo">🧸</span>
+                <span class="brand-logo carton">🧸</span>
                 <span>
                     <span class="brand-name">Toy<span>Store</span></span>
                     <span class="brand-sub">Atelier &amp; Jouets</span>
@@ -159,12 +262,12 @@
 
             <nav class="main-nav" aria-label="Navigation principale">
                 {% if is_admin %}
-                    <a href="{{ base_url }}tableau-de-bord">Tableau de bord</a>
-                    <a href="{{ base_url }}clients">Gestion des clients</a>
+                    <a href="{{ base_url }}tableau-de-bord" {{ '/tableau-de-bord' in current_path|default('') ? 'aria-current="page"' : '' }}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Tableau de bord</a>
+                    <a href="{{ base_url }}clients" {{ '/clients' in current_path|default('') ? 'aria-current="page"' : '' }}>Gestion des clients</a>
                 {% endif %}
 
                 <a href="{{ base_url }}accueil">Accueil</a>
-                <a href="{{ base_url }}jouets">Catalogue</a>
+                <a href="{{ base_url }}jouets" {{ '/jouets' in current_path|default('') ? 'aria-current="page"' : '' }}>Catalogue</a>
 
                 {% if client_connecte %}
                     <a href="{{ base_url }}panier">Mon panier</a>
@@ -172,7 +275,7 @@
                 {% endif %}
 
                 {% if is_admin %}
-                    <a href="{{ base_url }}commandes">Commandes</a>
+                    <a href="{{ base_url }}commandes" {{ '/commandes' in current_path|default('') ? 'aria-current="page"' : '' }}>Commandes</a>
                 {% endif %}
 
                 <a href="{{ base_url }}accueil#a-propos">À propos</a>
@@ -193,10 +296,10 @@
 
             <div class="auth-actions">
                 {% if client_id %}
-                    <a class="btn-outline" href="{{ base_url }}compte">Mon compte</a>
+                    <a class="btn-2" href="{{ base_url }}compte"{% if '/compte' in current_path|default('') %} aria-current="page"{% endif %}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Mon compte</a>
                 {% else %}
-                    <a class="btn-outline" href="{{ base_url }}connexion">Se connecter</a>
-                    <a class="btn-solid" href="{{ base_url }}inscription">Créer un compte</a>
+                    <a class="btn-2" href="{{ base_url }}connexion">Se connecter</a>
+                    <a class="btn-1" href="{{ base_url }}inscription">Créer un compte</a>
                 {% endif %}
             </div>
         </div>

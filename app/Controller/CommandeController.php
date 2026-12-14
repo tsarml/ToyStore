@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Utils\CommandeService;
 use App\Utils\Config;
 use App\Utils\Csrf;
+use App\Utils\EmailVerificationService;
 use App\Utils\PanierService;
 use flight\Engine;
 use flight\Session;
@@ -24,6 +25,7 @@ class CommandeController
     private $panier;
     private $csrf;
     private $clients;
+    private $verification;
 
     public function __construct(
         Engine $app,
@@ -32,7 +34,8 @@ class CommandeController
         CommandeService $commandes,
         PanierService $panier,
         Csrf $csrf,
-        ClientService $clients
+        ClientService $clients,
+        EmailVerificationService $verification
     ) {
         $this->app = $app;
         $this->config = $config;
@@ -41,11 +44,12 @@ class CommandeController
         $this->panier = $panier;
         $this->csrf = $csrf;
         $this->clients = $clients;
+        $this->verification = $verification;
     }
 
     public function paiement(): void
     {
-        $clientId = $this->exigerConnexion();
+        $clientId = $this->exigerClientVerifie();
 
         if ($clientId === null) {
             return;
@@ -70,7 +74,7 @@ class CommandeController
 
     public function creer(): void
     {
-        $clientId = $this->exigerConnexion();
+        $clientId = $this->exigerClientVerifie();
 
         if ($clientId === null) {
             return;
@@ -117,6 +121,26 @@ class CommandeController
                 'csrf_token' => $this->csrf->token(),
             ]);
         }
+    }
+
+    /**
+     * Comme exigerConnexion(), mais renvoie aussi vers « Mon compte » (où le bandeau
+     * explique quoi faire) un client dont l'adresse e-mail n'est pas encore vérifiée.
+     */
+    private function exigerClientVerifie(): ?int
+    {
+        $clientId = $this->exigerConnexion();
+
+        if ($clientId === null) {
+            return null;
+        }
+
+        if (!$this->verification->estVerifie($clientId)) {
+            $this->redirect('compte');
+            return null;
+        }
+
+        return $clientId;
     }
 
     private function exigerConnexion(): ?int
@@ -254,7 +278,7 @@ class CommandeController
 
     public function payer($id): void
     {
-        $clientId = $this->exigerConnexion();
+        $clientId = $this->exigerClientVerifie();
 
         if ($clientId === null) {
             return;
@@ -286,7 +310,7 @@ class CommandeController
 
     public function modifierLigne($id, $ligne): void
     {
-        $clientId = $this->exigerConnexion();
+        $clientId = $this->exigerClientVerifie();
 
         if ($clientId === null) {
             return;

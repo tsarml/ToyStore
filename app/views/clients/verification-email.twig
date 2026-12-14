@@ -1,25 +1,64 @@
-{% extends 'layout.twig' %}
+{% extends 'clients/auth-layout.twig' %}
 
 {% block title %}Vérification de l'adresse e-mail — ToyStore{% endblock %}
 
-{% block body %}
-<div class="card">
-    <h1>Vérification de l'adresse e-mail</h1>
+{% block auth_contenu %}
+    {% if resultat.statut == 'ok' %}
 
-    <p>{{ message }}</p>
+        <h1>Adresse confirmée</h1>
 
-    {% if success %}
-        <p>
-            Vous pouvez maintenant vous connecter à votre compte.
+        {% if resultat.changement %}
+            <p role="status">
+                Votre nouvelle adresse <strong>{{ resultat.email }}</strong> remplace maintenant l'ancienne.
+                Utilisez-la pour vous connecter.
+            </p>
+        {% else %}
+            <p role="status">
+                Merci ! L'adresse <strong>{{ resultat.email }}</strong> est vérifiée.
+                Vous pouvez maintenant commander.
+            </p>
+        {% endif %}
+
+        <p class="auth-foot">
+            {% if client_id %}
+                <a href="{{ base_url }}compte">Aller à mon compte</a>
+            {% else %}
+                <a href="{{ base_url }}connexion">Se connecter</a>
+            {% endif %}
         </p>
 
-        <a href="{{ base_url }}connexion" class="btn">
-            Se connecter
-        </a>
+    {% elseif resultat.statut == 'pris' %}
+
+        <h1>Adresse indisponible</h1>
+
+        <div class="error" role="alert">
+            L'adresse {{ resultat.email }} est maintenant utilisée par un autre compte.
+            Votre adresse actuelle est conservée.
+        </div>
+
+        <p class="auth-foot">
+            {% if client_id %}
+                <a href="{{ base_url }}compte#informations">Choisir une autre adresse</a>
+            {% else %}
+                <a href="{{ base_url }}connexion">Se connecter</a>
+            {% endif %}
+        </p>
+
     {% else %}
-        <a href="{{ base_url }}renvoyer-verification">
-            Demander un nouveau lien
-        </a>
+
+        <h1>Lien indisponible</h1>
+
+        <div class="error" role="alert">
+            Ce lien est invalide, expiré ou a déjà été utilisé.
+        </div>
+
+        <p class="auth-foot">
+            {% if client_id %}
+                <a href="{{ base_url }}compte">Demander un nouveau lien depuis mon compte</a>
+            {% else %}
+                <a href="{{ base_url }}connexion">Se connecter pour demander un nouveau lien</a>
+            {% endif %}
+        </p>
+
     {% endif %}
-</div>
 {% endblock %}

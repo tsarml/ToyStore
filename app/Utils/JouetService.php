@@ -207,10 +207,17 @@ class JouetService
      */
     public function categories(): array
     {
-        $rows = $this->db->fetchAll('SELECT id, nom FROM categories WHERE deleted_at IS NULL ORDER BY nom');
+        // image : celle d'un jouet de la catégorie, pour l'illustrer sur l'accueil
+        $rows = $this->db->fetchAll(
+            "SELECT c.id, c.nom,
+                    (SELECT j.image FROM jouets j
+                      WHERE j.categorie_id = c.id AND j.deleted_at IS NULL AND j.image <> ''
+                      ORDER BY j.id LIMIT 1) AS image
+             FROM categories c WHERE c.deleted_at IS NULL ORDER BY c.nom"
+        );
         $out = [];
         foreach ($rows as $row) {
-            $out[] = ['id' => (int) $row['id'], 'nom' => (string) $row['nom']];
+            $out[] = ['id' => (int) $row['id'], 'nom' => (string) $row['nom'], 'image' => (string) ($row['image'] ?? '')];
         }
         return $out;
     }

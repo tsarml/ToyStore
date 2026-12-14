@@ -6,12 +6,23 @@ namespace App\Utils;
 
 use flight\database\SimplePdo;
 
+/**
+ * Vérification des adresses e-mail des clients.
+ *
+ * Un lien contient un jeton aléatoire à usage unique, valable 24 h. La base ne
+ * garde que l'empreinte (sha256) du jeton. Un seul lien reste actif par client :
+ * en demander un nouveau invalide le précédent.
+ *
+ * Deux cas sont couverts par le même mécanisme :
+ *  - l'adresse donnée à l'inscription (clients.email_verified_at passe de NULL à la date) ;
+ *  - une nouvelle adresse demandée dans « Mon compte » (clients.email_en_attente) :
+ *    l'adresse actuelle reste en usage jusqu'à la confirmation, puis elle est remplacée.
+ */
 class EmailVerificationService
 {
-    private const DUREE_VALIDITE = 1800;
-    private const PERIODE_LIMITE = 900;
-    private const MAX_EMAIL = 3;
-    private const MAX_IP = 10;
+    public const DUREE_VALIDITE = 86400; // 24 h
+    public const DELAI_RENVOI = 60;      // secondes minimum entre deux envois
+    private const MAX_PAR_HEURE = 5;
 
     private SimplePdo $db;
 
@@ -21,138 +32,85 @@ class EmailVerificationService
     }
 
     /**
-     * Génère un lien de vérification pour une inscription.
+     * Situation d'un client vis-à-vis de la vérification.
+     *
+     * - verifie    : l'adresse en usage est vérifiée (toujours vrai pour un administrateur)
+     * - en_attente : nouvelle adresse demandée et pas encore confirmée, sinon null
+     * - a_verifier : l'adresse à laquelle envoyer le lien, ou null s'il n'y a rien à vérifier
+     *
+     * @return array{verifie:bool,email:string,en_attente:?string,a_verifier:?string}
      */
-    public function demanderInscription(int $clientId, string $ip): ?string
+    public function etat(int $clientId): array
     {
-        $client = $this->db->fetchRow(
-            'SELECT id, email, email_verified_at
-             FROM clients
-             WHERE id = ? AND deleted_at IS NULL',
+        $ligne = $this->db->fetchRow(
+            'SELECT email, role, email_verified_at, email_en_attente
+             FROM clients WHERE id = ? AND deleted_at IS NULL',
             [$clientId]
         );
 
-        if ($client === null || $client['email_verified_at'] !== null) {
-            return null;
+        if ($ligne === null) {
+            return ['verifie' => false, 'email' => '', 'en_attente' => null, 'a_verifier' => null];
         }
 
-        return $this->creerDemande(
-            $clientId,
-            (string) $client['email'],
-            $ip,
-            'registration'
-        );
+        $enAttente = trim((string) ($ligne['email_en_attente'] ?? ''));
+        $enAttente = $enAttente === '' ? null : $enAttente;
+        $verifie = (string) $ligne['role'] === 'admin' || trim((string) ($ligne['email_verified_at'] ?? '')) !== '';
+        $email = (string) $ligne['email'];
+
+        return [
+            'verifie' => $verifie,
+            'email' => $email,
+            'en_attente' => $enAttente,
+            'a_verifier' => $enAttente ?? ($verifie ? null : $email),
+        ];
+    }
+
+    public function estVerifie(int $clientId): bool
+    {
+        return $this->etat($clientId)['verifie'];
     }
 
     /**
-     * Demande de vérification pour une nouvelle adresse.
+     * Crée un lien pour cette adresse. Retourne le jeton brut (à mettre dans le lien),
+     * ou null si le client en a demandé un il y a moins d'une minute ou plus de
+     * cinq dans la dernière heure.
      */
-    public function demanderChangement(
-        int $clientId,
-        string $nouvelEmail,
-        string $ip
-    ): ?string {
-        $nouvelEmail = strtolower(trim($nouvelEmail));
-
-        $client = $this->db->fetchRow(
-            'SELECT id FROM clients
-             WHERE id = ? AND deleted_at IS NULL',
-            [$clientId]
-        );
-
-        if ($client === null) {
-            return null;
-        }
-
-        $existe = (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM clients
-             WHERE email = ? AND id <> ?',
-            [$nouvelEmail, $clientId]
-        );
-
-        if ($existe > 0) {
-            return null;
-        }
-
-        return $this->creerDemande(
-            $clientId,
-            $nouvelEmail,
-            $ip,
-            'change'
-        );
-    }
-
-    /**
-     * Création d'une demande avec limitation du nombre d'envois.
-     */
-    private function creerDemande(
-        int $clientId,
-        string $email,
-        string $ip,
-        string $purpose
-    ): ?string {
-        $email = strtolower(trim($email));
-
-        $emailHash = hash('sha256', $email);
-        $ipHash = hash('sha256', $ip);
-
+    public function creerJeton(int $clientId, string $email): ?string
+    {
         $maintenant = date('Y-m-d H:i:s');
-        $limite = date(
-            'Y-m-d H:i:s',
-            time() - self::PERIODE_LIMITE
-        );
 
-        $this->db->delete(
-            'email_verification_requests',
-            'created_at < ?',
-            [date('Y-m-d H:i:s', time() - 2592000)]
+        $dernier = (string) $this->db->fetchField(
+            'SELECT MAX(created_at) FROM email_verifications WHERE client_id = ?',
+            [$clientId]
         );
-
-        $nbEmail = (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM email_verification_requests
-             WHERE email_hash = ? AND created_at >= ?',
-            [$emailHash, $limite]
-        );
-
-        $nbIp = (int) $this->db->fetchField(
-            'SELECT COUNT(*) FROM email_verification_requests
-             WHERE ip_hash = ? AND created_at >= ?',
-            [$ipHash, $limite]
-        );
-
-        if (
-            $nbEmail >= self::MAX_EMAIL
-            || $nbIp >= self::MAX_IP
-        ) {
+        if ($dernier !== '' && strtotime($dernier) > time() - self::DELAI_RENVOI) {
             return null;
         }
 
-        // Invalidation des anciennes demandes du même objectif.
+        $nbHeure = (int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM email_verifications WHERE client_id = ? AND created_at >= ?',
+            [$clientId, date('Y-m-d H:i:s', time() - 3600)]
+        );
+        if ($nbHeure >= self::MAX_PAR_HEURE) {
+            return null;
+        }
+
+        // Un seul lien actif par client : les précédents ne fonctionnent plus
         $this->db->update(
-            'email_verification_requests',
-            [
-                'used_at' => $maintenant,
-                'token_hash' => null,
-            ],
-            'client_id = ? AND purpose = ?
-             AND used_at IS NULL AND token_hash IS NOT NULL',
-            [$clientId, $purpose]
+            'email_verifications',
+            ['used_at' => $maintenant, 'token_hash' => null],
+            'client_id = ? AND used_at IS NULL',
+            [$clientId]
         );
 
         $token = bin2hex(random_bytes(32));
 
-        $this->db->insert('email_verification_requests', [
+        $this->db->insert('email_verifications', [
             'client_id' => $clientId,
-            'email' => $email,
-            'email_hash' => $emailHash,
-            'ip_hash' => $ipHash,
+            'email' => strtolower(trim($email)),
             'token_hash' => hash('sha256', $token),
-            'purpose' => $purpose,
             'created_at' => $maintenant,
-            'expires_at' => date(
-                'Y-m-d H:i:s',
-                time() + self::DUREE_VALIDITE
-            ),
+            'expires_at' => date('Y-m-d H:i:s', time() + self::DUREE_VALIDITE),
             'used_at' => null,
         ]);
 
@@ -160,176 +118,107 @@ class EmailVerificationService
     }
 
     /**
-     * Renvoi d'un lien à une adresse non vérifiée.
+     * Utilise un lien. Statuts : ok, pris (la nouvelle adresse est devenue celle d'un autre compte),
+     * invalide (jeton inconnu, expiré, déjà utilisé ou périmé).
+     *
+     * @return array{statut:string,email:string,changement:bool}
      */
-    public function renvoyer(string $email, string $ip): ?string
+    public function confirmer(string $token): array
     {
-        $email = strtolower(trim($email));
+        $invalide = ['statut' => 'invalide', 'email' => '', 'changement' => false];
 
-        $client = $this->db->fetchRow(
-            'SELECT id, email_verified_at
-             FROM clients
-             WHERE email = ? AND deleted_at IS NULL',
-            [$email]
-        );
-
-        if (
-            $client === null
-            || $client['email_verified_at'] !== null
-        ) {
-            return null;
-        }
-
-        return $this->demanderInscription(
-            (int) $client['id'],
-            $ip
-        );
-    }
-
-    /**
-     * Vérifie la validité du jeton.
-     */
-    public function jetonValide(string $token): bool
-    {
         if (preg_match('/^[a-f0-9]{64}$/', $token) !== 1) {
-            return false;
-        }
-
-        $demande = $this->db->fetchRow(
-            'SELECT id
-             FROM email_verification_requests
-             WHERE token_hash = ?
-               AND used_at IS NULL
-               AND expires_at > ?',
-            [
-                hash('sha256', $token),
-                date('Y-m-d H:i:s'),
-            ]
-        );
-
-        return $demande !== null;
-    }
-
-    /**
-     * Valide une adresse ou applique un changement d'adresse.
-     */
-    public function verifier(string $token): bool
-    {
-        if (!$this->jetonValide($token)) {
-            return false;
+            return $invalide;
         }
 
         $maintenant = date('Y-m-d H:i:s');
 
-        $demande = $this->db->fetchRow(
-            'SELECT id, client_id, email, purpose
-             FROM email_verification_requests
-             WHERE token_hash = ?
-               AND used_at IS NULL
-               AND expires_at > ?',
-            [
-                hash('sha256', $token),
-                $maintenant,
-            ]
+        $ligne = $this->db->fetchRow(
+            'SELECT v.id, v.client_id, v.email, c.email AS email_actuel, c.email_en_attente
+             FROM email_verifications v
+             JOIN clients c ON c.id = v.client_id
+             WHERE v.token_hash = ? AND v.used_at IS NULL AND v.expires_at > ? AND c.deleted_at IS NULL',
+            [hash('sha256', $token), $maintenant]
         );
 
-        if ($demande === null) {
-            return false;
+        if ($ligne === null) {
+            return $invalide;
         }
 
-        $this->db->beginTransaction();
+        $lienId = (int) $ligne['id'];
+        $clientId = (int) $ligne['client_id'];
+        $email = strtolower((string) $ligne['email']);
+        $actuel = strtolower((string) $ligne['email_actuel']);
+        $enAttente = strtolower(trim((string) ($ligne['email_en_attente'] ?? '')));
 
-        try {
-            $consomme = $this->db->update(
-                'email_verification_requests',
-                [
-                    'used_at' => $maintenant,
-                    'token_hash' => null,
-                ],
-                'id = ? AND used_at IS NULL AND expires_at > ?',
-                [(int) $demande['id'], $maintenant]
-            );
+        // Cas 1 : nouvelle adresse en attente, elle remplace l'ancienne
+        if ($enAttente !== '' && $enAttente === $email) {
+            $this->consommer($lienId, $maintenant);
 
-            if ($consomme <= 0) {
-                $this->db->rollBack();
-                return false;
+            $prise = (int) $this->db->fetchField(
+                'SELECT COUNT(*) FROM clients WHERE email = ? AND id <> ?',
+                [$email, $clientId]
+            ) > 0;
+
+            if ($prise) {
+                $this->db->update('clients', ['email_en_attente' => null], 'id = ?', [$clientId]);
+
+                return ['statut' => 'pris', 'email' => $email, 'changement' => false];
             }
 
-            $clientId = (int) $demande['client_id'];
+            $this->db->update('clients', [
+                'email' => $email,
+                'email_en_attente' => null,
+                'email_verified_at' => $maintenant,
+            ], 'id = ?', [$clientId]);
 
-            if ($demande['purpose'] === 'change') {
-                $emailExiste = (int) $this->db->fetchField(
-                    'SELECT COUNT(*) FROM clients
-                     WHERE email = ? AND id <> ?',
-                    [(string) $demande['email'], $clientId]
-                );
-
-                if ($emailExiste > 0) {
-                    $this->db->rollBack();
-                    return false;
-                }
-
-                $this->db->update(
-                    'clients',
-                    ['email' => (string) $demande['email']],
-                    'id = ? AND deleted_at IS NULL',
-                    [$clientId]
-                );
-            } else {
-                $this->db->update(
-                    'clients',
-                    ['email_verified_at' => $maintenant],
-                    'id = ? AND deleted_at IS NULL',
-                    [$clientId]
-                );
-            }
-
-            // Invalidation des autres demandes de ce client.
-            $this->db->update(
-                'email_verification_requests',
-                [
-                    'used_at' => $maintenant,
-                    'token_hash' => null,
-                ],
-                'client_id = ? AND used_at IS NULL',
-                [$clientId]
-            );
-
-            $this->db->commit();
-
-            return true;
-        } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-
-            throw $e;
+            return ['statut' => 'ok', 'email' => $email, 'changement' => true];
         }
+
+        // Cas 2 : l'adresse en usage (inscription), sans changement en cours
+        if ($enAttente === '' && $actuel === $email) {
+            $this->consommer($lienId, $maintenant);
+            $this->db->update('clients', ['email_verified_at' => $maintenant], 'id = ?', [$clientId]);
+
+            return ['statut' => 'ok', 'email' => $email, 'changement' => false];
+        }
+
+        // Lien périmé : l'adresse a été changée depuis son envoi
+        $this->consommer($lienId, $maintenant);
+
+        return $invalide;
     }
 
     /**
-     * Retourne l'adresse en attente de vérification.
+     * Envoi simulé, comme pour la réinitialisation du mot de passe : le lien est écrit dans un journal.
      */
-    public function emailEnAttente(int $clientId): ?string
+    public function journaliserEnvoi(string $email, string $lien, string $dossierLog): bool
     {
-        $demande = $this->db->fetchRow(
-            'SELECT email
-             FROM email_verification_requests
-             WHERE client_id = ?
-               AND purpose = ?
-               AND used_at IS NULL
-               AND token_hash IS NOT NULL
-               AND expires_at > ?
-             ORDER BY id DESC LIMIT 1',
-            [
-                $clientId,
-                'change',
-                date('Y-m-d H:i:s'),
-            ]
-        );
+        if (!is_dir($dossierLog)) {
+            mkdir($dossierLog, 0775, true);
+        }
 
-        return $demande === null
-            ? null
-            : (string) $demande['email'];
+        $ligne = json_encode([
+            'date' => date('Y-m-d H:i:s'),
+            'email' => $email,
+            'lien' => $lien,
+            'expiration' => date('Y-m-d H:i:s', time() + self::DUREE_VALIDITE),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return file_put_contents(
+            rtrim($dossierLog, '/\\') . '/email_verification.log',
+            $ligne . PHP_EOL,
+            FILE_APPEND | LOCK_EX
+        ) !== false;
+    }
+
+    private function consommer(int $lienId, string $maintenant): void
+    {
+        $this->db->update(
+            'email_verifications',
+            ['used_at' => $maintenant, 'token_hash' => null],
+            'id = ?',
+            [$lienId]
+        );
     }
 }
