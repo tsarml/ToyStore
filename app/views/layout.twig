@@ -246,7 +246,7 @@
     {% block head %}{% endblock %}
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
-    {# Un client connecté (pas l'administrateur) : panier et « Mes commandes » #}
+    {# Tout compte connecté a un panier. « Mes commandes » reste pour les clients : l'admin a « Commandes » #}
     {% set client_connecte = client_id and not is_admin %}
 
 
@@ -273,8 +273,10 @@
                 {% endif %}
                 <a href="{{ base_url }}jouets" {{ '/jouets' in current_path|default('') ? 'aria-current="page"' : '' }}>Catalogue</a>
 
-                {% if client_connecte %}
+                {% if client_id %}
                     <a href="{{ base_url }}panier">Mon panier</a>
+                {% endif %}
+                {% if client_connecte %}
                     <a href="{{ base_url }}commandes">Mes commandes</a>
                 {% endif %}
 
@@ -291,7 +293,7 @@
                 <a class="icon-btn" href="{{ base_url }}jouets#q" aria-label="Rechercher un jouet">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
                 </a>
-                {% if client_connecte %}
+                {% if client_id %}
                     <a class="icon-btn" href="{{ base_url }}panier" aria-label="Mon panier">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 016 0"/></svg>
                         {% if panier_nb > 0 %}<span class="badge-nb">{{ panier_nb }}</span>{% endif %}
