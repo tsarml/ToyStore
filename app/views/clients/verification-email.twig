@@ -1,0 +1,25 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Vérification de l'adresse e-mail — ToyStore{% endblock %}
+
+{% block body %}
+<div class="card">
+    <h1>Vérification de l'adresse e-mail</h1>
+
+    <p>{{ message }}</p>
+
+    {% if success %}
+        <p>
+            Vous pouvez maintenant vous connecter à votre compte.
+        </p>
+
+        <a href="{{ base_url }}connexion" class="btn">
+            Se connecter
+        </a>
+    {% else %}
+        <a href="{{ base_url }}renvoyer-verification">
+            Demander un nouveau lien
+        </a>
+    {% endif %}
+</div>
+{% endblock %}

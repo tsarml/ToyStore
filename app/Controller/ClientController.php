@@ -9,6 +9,8 @@ use App\Utils\Config;
 use flight\Engine;
 use flight\Session;
 
+use App\Utils\EmailVerificationService;
+
 /**
  * Inscription, connexion, déconnexion et page "Mon compte" des clients
  * (profil et changement de mot de passe).
@@ -28,15 +30,23 @@ class ClientController
     /** @var ClientService */
     private $clients;
 
+    private EmailVerificationService $verification;
+
     /**
      * @param Engine<object> $app
      */
-    public function __construct(Engine $app, Config $config, Session $session, ClientService $clients)
-    {
+    public function __construct(
+        Engine $app,
+        Config $config,
+        Session $session,
+        ClientService $clients,
+        EmailVerificationService $verification
+    ) {
         $this->app = $app;
         $this->config = $config;
         $this->session = $session;
         $this->clients = $clients;
+        $this->verification = $verification;
     }
 
     public function inscriptionForm(): void
@@ -58,8 +68,42 @@ class ClientController
         }
 
         $id = $this->clients->inscrire($data);
-        $this->ouvrirSession($id);
-        $this->redirect('compte');
+
+        $token = $this->verification->demanderInscription(
+            $id,
+            (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')
+        );
+
+        if ($token !== null) {
+            $email = strtolower(trim($data['email']));
+            $lien = $this->config->baseUrl()
+                . 'verifier-email?token='
+                . rawurlencode($token);
+
+            $logDir = dirname(__DIR__) . '/log';
+
+            if (!is_dir($logDir)) {
+                mkdir($logDir, 0775, true);
+            }
+
+            $ligne = json_encode([
+                'date' => date('Y-m-d H:i:s'),
+                'email' => $email,
+                'lien' => $lien,
+                'expiration' => date('Y-m-d H:i:s', time() + 1800),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            file_put_contents(
+                $logDir . '/email_verification.log',
+                $ligne . PHP_EOL,
+                FILE_APPEND | LOCK_EX
+            );
+        }
+
+        $this->app->render('clients/inscription-terminee', [
+            'email' => $data['email'],
+            'csrf_token' => $this->csrfToken(),
+        ]);
     }
 
     public function connexionForm(): void
@@ -77,6 +121,14 @@ class ClientController
         if ($client === null) {
             $this->render('clients/connexion', [
                 'error' => 'E-mail ou mot de passe incorrect.',
+                'old' => ['email' => $data['email']],
+            ]);
+            return;
+        }
+
+        if ($client['email_verified_at'] === null) {
+            $this->render('clients/connexion', [
+                'error' => 'Veuillez vérifier votre adresse e-mail avant de vous connecter.',
                 'old' => ['email' => $data['email']],
             ]);
             return;
@@ -107,7 +159,11 @@ class ClientController
         $succes = $this->session->get('flash_compte');
         $this->session->delete('flash_compte');
 
-        $this->render('clients/compte', ['client' => $client, 'succes' => $succes]);
+        $this->render('clients/compte', [
+            'client' => $client,
+            'succes' => $succes,
+            'email_en_attente' => $this->verification->emailEnAttente($client['id']),
+        ]);
     }
 
     public function modifierProfil(): void
@@ -135,7 +191,57 @@ class ClientController
         }
 
         $this->clients->modifierProfil($client['id'], $data);
-        $this->session->set('flash_compte', 'Votre profil a été mis à jour.');
+
+        if (
+            strtolower(trim($data['email']))
+            !== strtolower(trim($client['email']))
+        ) {
+            $token = $this->verification->demanderChangement(
+                $client['id'],
+                $data['email'],
+                (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')
+            );
+
+            if ($token !== null) {
+                $lien = $this->config->baseUrl()
+                    . 'verifier-email?token='
+                    . rawurlencode($token);
+
+                $logDir = dirname(__DIR__) . '/log';
+
+                if (!is_dir($logDir)) {
+                    mkdir($logDir, 0775, true);
+                }
+
+                $ligne = json_encode([
+                    'date' => date('Y-m-d H:i:s'),
+                    'email' => strtolower(trim($data['email'])),
+                    'lien' => $lien,
+                    'expiration' => date('Y-m-d H:i:s', time() + 1800),
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+                file_put_contents(
+                    $logDir . '/email_verification.log',
+                    $ligne . PHP_EOL,
+                    FILE_APPEND | LOCK_EX
+                );
+
+                $this->session->set(
+                    'flash_compte',
+                    'Votre nom a été modifié. Un lien de vérification a été envoyé à votre nouvelle adresse.'
+                );
+            } else {
+                $this->session->set(
+                    'flash_compte',
+                    'Votre nom a été modifié, mais la demande de changement d’adresse n’a pas pu être créée. Réessayez plus tard.'
+                );
+            }
+        } else {
+            $this->session->set(
+                'flash_compte',
+                'Votre profil a été mis à jour.'
+            );
+        }
         $this->redirect('compte');
     }
 

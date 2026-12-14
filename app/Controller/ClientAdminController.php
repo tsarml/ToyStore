@@ -10,6 +10,8 @@ use App\Utils\Csrf;
 use flight\Engine;
 use flight\Session;
 
+use App\Utils\EmailVerificationService;
+
 /**
  * Gestion des clients (CRUD) réservée aux administrateurs :
  * liste paginée, détail, création, modification, suppression avec confirmation.
@@ -33,16 +35,18 @@ class ClientAdminController
     /** @var Csrf */
     private $csrf;
 
+    private EmailVerificationService $verification;
     /**
      * @param Engine<object> $app
      */
-    public function __construct(Engine $app, Config $config, Session $session, ClientService $clients, Csrf $csrf)
+    public function __construct(Engine $app, Config $config, Session $session, ClientService $clients, Csrf $csrf, EmailVerificationService $verification)
     {
         $this->app = $app;
         $this->config = $config;
         $this->session = $session;
         $this->clients = $clients;
         $this->csrf = $csrf;
+        $this->verification = $verification;
     }
 
     public function index(): void
@@ -120,10 +124,24 @@ class ClientAdminController
             $this->formulaire($data, $errors, 'Ajouter un client', 'clients', true);
             return;
         }
-
         $id = $this->clients->creerGestion($data);
 
-        $this->session->set('flash_succes', 'Le client a été ajouté avec succès.');
+        $token = $this->verification->demanderInscription(
+            $id,
+            (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')
+        );
+
+        if ($token !== null) {
+            $this->enregistrerVerification(
+                strtolower(trim($data['email'])),
+                $token
+            );
+        }
+
+        $this->session->set(
+            'flash_succes',
+            'Le client a été ajouté. Il devra vérifier son adresse e-mail pour se connecter.'
+        );
         $this->redirect('clients/' . $id);
     }
 
@@ -175,9 +193,43 @@ class ClientAdminController
             return;
         }
 
+        $emailChange = strtolower(trim($data['email']))
+            !== strtolower(trim($client['email']));
+
+        if ($emailChange) {
+            $token = $this->verification->demanderChangement(
+                $client['id'],
+                $data['email'],
+                (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')
+            );
+
+            if ($token === null) {
+                $this->session->set(
+                    'flash_erreur',
+                    'Impossible de créer la demande de vérification. Vérifiez les limites d’envoi et réessayez.'
+                );
+
+                $this->redirect('clients/' . $client['id']);
+                return;
+            }
+
+            $this->enregistrerVerification(
+                strtolower(trim($data['email'])),
+                $token
+            );
+
+            // L'ancienne adresse reste active jusqu'à vérification.
+            $data['email'] = $client['email'];
+        }
+
         $this->clients->modifier($client['id'], $data);
 
-        $this->session->set('flash_succes', 'Le client a été modifié avec succès.');
+        $this->session->set(
+            'flash_succes',
+            $emailChange
+            ? 'Les informations ont été modifiées. Le changement d’adresse sera appliqué après vérification.'
+            : 'Le client a été modifié avec succès.'
+        );
         $this->redirect('clients/' . $client['id']);
     }
 
@@ -372,5 +424,34 @@ class ClientAdminController
             $out[$champ] = (string) ($request->data[$champ] ?? '');
         }
         return $out;
+    }
+
+
+    private function enregistrerVerification(
+        string $email,
+        string $token
+    ): void {
+        $lien = $this->config->baseUrl()
+            . 'verifier-email?token='
+            . rawurlencode($token);
+
+        $logDir = dirname(__DIR__) . '/log';
+
+        if (!is_dir($logDir)) {
+            mkdir($logDir, 0775, true);
+        }
+
+        $ligne = json_encode([
+            'date' => date('Y-m-d H:i:s'),
+            'email' => $email,
+            'lien' => $lien,
+            'expiration' => date('Y-m-d H:i:s', time() + 1800),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        file_put_contents(
+            $logDir . '/email_verification.log',
+            $ligne . PHP_EOL,
+            FILE_APPEND | LOCK_EX
+        );
     }
 }

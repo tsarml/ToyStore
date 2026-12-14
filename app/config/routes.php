@@ -24,6 +24,8 @@ use App\Utils\DatabaseFactory;
 use flight\net\Router;
 use App\Middleware\SecurityHeadersMiddleware;
 
+use App\Controller\EmailVerificationController;
+
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
 
@@ -93,6 +95,21 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/mot-de-passe-oublie', [PasswordResetController::class, 'demander']);
         $router->get('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reinitialisationForm']);
         $router->post('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reinitialiser']);
+
+        $router->get(
+            '/verifier-email',
+            [EmailVerificationController::class, 'verifier']
+        );
+
+        $router->get(
+            '/renvoyer-verification',
+            [EmailVerificationController::class, 'renvoyerForm']
+        );
+
+        $router->post(
+            '/renvoyer-verification',
+            [EmailVerificationController::class, 'renvoyer']
+        );
 
         // Compte client
         $router->get('/compte', [ClientController::class, 'compte']);

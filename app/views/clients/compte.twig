@@ -21,6 +21,18 @@
     <h1>Bonjour {{ client.nom }}</h1>
     <p class="muted">{{ client.email }}{% if client.telephone %} · {{ client.telephone }}{% endif %}</p>
     {% if client.adresse %}<p>{{ client.adresse }}</p>{% endif %}
+
+    {% if email_en_attente %}
+    <p>
+        <strong>Nouvelle adresse en attente de vérification :</strong>
+        {{ email_en_attente }}
+    </p>
+    <p>
+        Consultez cette nouvelle adresse et cliquez sur le lien reçu
+        pour confirmer le changement.
+    </p>
+{% endif %}
+
     <form method="post" action="{{ base_url }}deconnexion">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button type="submit">Se déconnecter</button>

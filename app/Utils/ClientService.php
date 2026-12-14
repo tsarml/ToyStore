@@ -88,6 +88,7 @@ class ClientService
             'adresse' => trim((string) ($data['adresse'] ?? '')),
             'mot_de_passe_hash' => password_hash((string) $data['mot_de_passe'], PASSWORD_DEFAULT),
             'role' => 'client',
+            'email_verified_at' => null,
         ]);
 
         return (int) $id;
@@ -101,7 +102,9 @@ class ClientService
     public function authentifier(string $email, string $motDePasse): ?array
     {
         $client = $this->db->fetchRow(
-            'SELECT id, nom, email, role, mot_de_passe_hash FROM clients WHERE email = ? AND deleted_at IS NULL',
+            'SELECT id, nom, email, role, mot_de_passe_hash, email_verified_at
+            FROM clients
+            WHERE email = ? AND deleted_at IS NULL',
             [strtolower(trim($email))]
         );
 
@@ -119,6 +122,7 @@ class ClientService
             'nom' => (string) $client['nom'],
             'email' => (string) $client['email'],
             'role' => (string) $client['role'],
+            'email_verified_at' => $client['email_verified_at'],
         ];
     }
 
@@ -142,6 +146,118 @@ class ClientService
         ];
     }
 
+
+    /**
+     * Valide la modification du profil.
+     *
+     * @param array<string,mixed> $data
+     * @return array<string,string>
+     */
+    public function validerProfil(int $id, array $data): array
+    {
+        $errors = [];
+
+        $nom = trim((string) ($data['nom'] ?? ''));
+
+        if ($nom === '' || mb_strlen($nom) > 100) {
+            $errors['nom'] = 'Le nom est obligatoire (100 caractères maximum).';
+        }
+
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $errors['email'] = 'Adresse e-mail invalide.';
+        } elseif ($this->emailPrisParAutre($email, $id)) {
+            $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+        }
+
+        $client = $this->db->fetchRow(
+            'SELECT mot_de_passe_hash FROM clients
+         WHERE id = ? AND deleted_at IS NULL',
+            [$id]
+        );
+
+        if (
+            $client === null
+            || !password_verify(
+                (string) ($data['mot_de_passe_actuel'] ?? ''),
+                (string) $client['mot_de_passe_hash']
+            )
+        ) {
+            $errors['mot_de_passe_actuel'] = 'Mot de passe actuel incorrect.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Met à jour le nom du profil.
+     * L'adresse e-mail sera modifiée uniquement après vérification.
+     *
+     * @param array<string,mixed> $data
+     */
+    public function modifierProfil(int $id, array $data): void
+    {
+        $this->db->update(
+            'clients',
+            ['nom' => trim((string) $data['nom'])],
+            'id = ? AND deleted_at IS NULL',
+            [$id]
+        );
+    }
+
+    /**
+     * Valide le changement de mot de passe.
+     *
+     * @param array<string,mixed> $data
+     * @return array<string,string>
+     */
+    public function validerChangementMotDePasse(int $id, array $data): array
+    {
+        $errors = [];
+
+        $client = $this->db->fetchRow(
+            'SELECT mot_de_passe_hash FROM clients
+         WHERE id = ? AND deleted_at IS NULL',
+            [$id]
+        );
+
+        if (
+            $client === null
+            || !password_verify(
+                (string) ($data['ancien_mot_de_passe'] ?? ''),
+                (string) $client['mot_de_passe_hash']
+            )
+        ) {
+            $errors['ancien_mot_de_passe'] = 'Ancien mot de passe incorrect.';
+        }
+
+        $nouveau = (string) ($data['nouveau_mot_de_passe'] ?? '');
+
+        if (strlen($nouveau) < 8) {
+            $errors['nouveau_mot_de_passe'] =
+                'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+        } elseif ($nouveau !== (string) ($data['confirmation'] ?? '')) {
+            $errors['confirmation'] = 'Les mots de passe ne correspondent pas.';
+        }
+
+        return $errors;
+    }
+
+    public function changerMotDePasse(int $id, string $nouveau): void
+    {
+        $this->db->update(
+            'clients',
+            [
+                'mot_de_passe_hash' => password_hash(
+                    $nouveau,
+                    PASSWORD_DEFAULT
+                ),
+            ],
+            'id = ? AND deleted_at IS NULL',
+            [$id]
+        );
+    }
     // -----------------------------------------------------------------
     // Gestion (CRUD) des clients par un administrateur
     // -----------------------------------------------------------------
@@ -309,7 +425,7 @@ class ClientService
         // LIMIT / OFFSET : entiers déjà castés, donc sans risque d'injection
         $rows = $this->db->fetchAll(
             'SELECT id, nom, email, telephone, role FROM clients WHERE deleted_at IS NULL ORDER BY nom, id LIMIT '
-                . (int) $parPage . ' OFFSET ' . (int) $offset
+            . (int) $parPage . ' OFFSET ' . (int) $offset
         );
 
         $items = [];

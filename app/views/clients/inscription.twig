@@ -6,6 +6,10 @@
     <h1>Créer un compte</h1>
     <p class="muted">Rejoignez la famille ToyStore en quelques instants.</p>
 
+<p>
+    Après votre inscription, vous devrez vérifier votre adresse e-mail
+    pour pouvoir vous connecter.
+</p>
   <form id="form-inscription" method="post" action="{{ base_url }}inscription"
       onsubmit="const bouton = this.querySelector('button[type=submit]'); bouton.disabled = true; bouton.textContent = 'Inscription en cours...';">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
