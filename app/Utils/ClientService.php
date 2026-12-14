@@ -220,18 +220,32 @@ class ClientService
      * Seules ces colonnes sont modifiables (jamais le rôle). Données déjà validées.
      *
      * @param array<string,mixed> $data
+     * @return string|null La nouvelle adresse à confirmer si l'e-mail a changé, sinon null
      */
-    public function modifierProfil(int $id, array $data): void
+    public function modifierProfil(int $id, array $data): ?string
     {
         $secours = strtolower(trim((string) ($data['email_secours'] ?? '')));
+        $nouveau = strtolower(trim((string) $data['email']));
+        $actuel = strtolower((string) $this->db->fetchField('SELECT email FROM clients WHERE id = ?', [$id]));
 
-        $this->db->update('clients', [
+        $colonnes = [
             'nom' => trim((string) $data['nom']),
-            'email' => strtolower(trim((string) $data['email'])),
             'telephone' => trim((string) ($data['telephone'] ?? '')),
             'adresse' => trim((string) ($data['adresse'] ?? '')),
             'email_secours' => $secours === '' ? null : $secours,
-        ], 'id = ?', [$id]);
+        ];
+
+        // L'adresse en usage ne change qu'après confirmation du lien envoyé à la nouvelle :
+        // en attendant, la nouvelle est seulement notée dans email_en_attente.
+        $enAttente = null;
+        if ($nouveau !== $actuel) {
+            $enAttente = $nouveau;
+            $colonnes['email_en_attente'] = $enAttente;
+        }
+
+        $this->db->update('clients', $colonnes, 'id = ?', [$id]);
+
+        return $enAttente;
     }
 
     /**
@@ -671,6 +685,13 @@ class ClientService
             'adresse' => trim((string) ($data['adresse'] ?? '')),
             'role' => (string) $data['role'],
         ];
+
+        // Une adresse changée par l'administrateur n'a pas été vérifiée : le client devra la confirmer
+        $ancienne = strtolower((string) $this->db->fetchField('SELECT email FROM clients WHERE id = ?', [$id]));
+        if ($ancienne !== $colonnes['email']) {
+            $colonnes['email_verified_at'] = null;
+            $colonnes['email_en_attente'] = null;
+        }
 
         $mdp = (string) ($data['mot_de_passe'] ?? '');
         if ($mdp !== '') {

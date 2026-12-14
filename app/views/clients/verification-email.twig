@@ -1,0 +1,64 @@
+{% extends 'clients/auth-layout.twig' %}
+
+{% block title %}Vérification de l'adresse e-mail — ToyStore{% endblock %}
+
+{% block auth_contenu %}
+    {% if resultat.statut == 'ok' %}
+
+        <h1>Adresse confirmée</h1>
+
+        {% if resultat.changement %}
+            <p role="status">
+                Votre nouvelle adresse <strong>{{ resultat.email }}</strong> remplace maintenant l'ancienne.
+                Utilisez-la pour vous connecter.
+            </p>
+        {% else %}
+            <p role="status">
+                Merci ! L'adresse <strong>{{ resultat.email }}</strong> est vérifiée.
+                Vous pouvez maintenant commander.
+            </p>
+        {% endif %}
+
+        <p class="auth-foot">
+            {% if client_id %}
+                <a href="{{ base_url }}compte">Aller à mon compte</a>
+            {% else %}
+                <a href="{{ base_url }}connexion">Se connecter</a>
+            {% endif %}
+        </p>
+
+    {% elseif resultat.statut == 'pris' %}
+
+        <h1>Adresse indisponible</h1>
+
+        <div class="error" role="alert">
+            L'adresse {{ resultat.email }} est maintenant utilisée par un autre compte.
+            Votre adresse actuelle est conservée.
+        </div>
+
+        <p class="auth-foot">
+            {% if client_id %}
+                <a href="{{ base_url }}compte#informations">Choisir une autre adresse</a>
+            {% else %}
+                <a href="{{ base_url }}connexion">Se connecter</a>
+            {% endif %}
+        </p>
+
+    {% else %}
+
+        <h1>Lien indisponible</h1>
+
+        <div class="error" role="alert">
+            Ce lien est invalide, expiré ou a déjà été utilisé.
+        </div>
+
+        <p class="auth-foot">
+            {% if client_id %}
+                <a href="{{ base_url }}compte">Demander un nouveau lien depuis mon compte</a>
+            {% else %}
+                <a href="{{ base_url }}connexion">Se connecter pour demander un nouveau lien</a>
+            {% endif %}
+        </p>
+
+    {% endif %}
+{% endblock %}

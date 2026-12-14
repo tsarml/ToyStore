@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Controller\ClientController;
 use App\Utils\ClientService;
 use App\Utils\Config;
+use App\Utils\EmailVerificationService;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -37,10 +38,12 @@ class ProfilTest extends TestCase
             'CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL, telephone TEXT,
              email TEXT NOT NULL UNIQUE, adresse TEXT, mot_de_passe_hash TEXT NOT NULL,
              role TEXT NOT NULL DEFAULT \'client\', email_secours TEXT, photo TEXT,
-             mode_paiement_prefere_id INTEGER)'
+             mode_paiement_prefere_id INTEGER, email_verified_at TEXT, email_en_attente TEXT)'
         );
         // Tables lues par la page « Mon compte » quand elle est réaffichée après une erreur
         foreach ([
+            'CREATE TABLE email_verifications (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL,
+             email TEXT NOT NULL, token_hash TEXT UNIQUE, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT)',
             'CREATE TABLE modes_paiement (id INTEGER PRIMARY KEY AUTOINCREMENT, libelle TEXT NOT NULL UNIQUE)',
             'CREATE TABLE paniers (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL)',
             'CREATE TABLE commandes (id INTEGER PRIMARY KEY AUTOINCREMENT, panier_id INTEGER NOT NULL, total REAL NOT NULL,
@@ -72,7 +75,8 @@ class ProfilTest extends TestCase
             $this->app,
             new Config([]),
             $this->session,
-            new ClientService($this->db)
+            new ClientService($this->db),
+            new EmailVerificationService($this->db)
         );
     }
 
@@ -93,7 +97,10 @@ class ProfilTest extends TestCase
 
         $this->envoyer(['nom' => 'Rabe', 'email' => 'Nouveau@Example.mg', 'mot_de_passe_actuel' => 'ancien-secret']);
         $this->controller->modifierProfil();
-        $this->assertSame('nouveau@example.mg', $this->colonne('email'));
+        // L'adresse en usage ne change qu'après confirmation du lien envoyé à la nouvelle
+        $this->assertSame('rabe@example.mg', $this->colonne('email'));
+        $this->assertSame('nouveau@example.mg', $this->colonne('email_en_attente'));
+        $this->assertSame('1', $this->colonneVerif('COUNT(*)'));
     }
 
     public function testChangerEmailDeSecoursExigeLeMotDePasseActuel(): void
@@ -141,6 +148,11 @@ class ProfilTest extends TestCase
     private function envoyer(array $champs): void
     {
         $this->app->request()->data->setData($champs + ['csrf_token' => 'jeton']);
+    }
+
+    private function colonneVerif(string $expression): string
+    {
+        return (string) $this->db->fetchField('SELECT ' . $expression . ' FROM email_verifications WHERE client_id = 1');
     }
 
     private function colonne(string $nom): string

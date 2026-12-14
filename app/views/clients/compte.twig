@@ -28,6 +28,9 @@
     .avatar { width: 84px; height: 84px; flex: none; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--jaune); color: var(--text); font-size: 2rem; font-weight: 800; box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--carton-bord); }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
     .succes { border-color: var(--sage-dark); font-weight: 700; }
+    .alerte-verif { border-color: var(--jaune); background: #FFF6D8; }
+    .alerte-verif p { margin: .3rem 0 .8rem; }
+    .alerte-verif form { margin: 0; }
 
     /* Sections : sans JavaScript tout est visible, avec JavaScript une seule section à la fois */
     .js .panneau { display: none; }
@@ -138,6 +141,24 @@
     <div class="compte-contenu">
         {% if succes %}
             <div class="card succes" role="status">✔ {{ succes }}</div>
+        {% endif %}
+
+        {# Adresse e-mail à confirmer : tant que ce bandeau est là, on ne peut pas commander #}
+        {% if verification is defined and verification.a_verifier is not null %}
+            <div class="card alerte-verif" role="status">
+                {% if verification.en_attente %}
+                    <strong>Nouvelle adresse à confirmer : {{ verification.en_attente }}</strong>
+                    <p>Ouvrez le lien reçu à cette adresse (valable 24 h). Votre adresse actuelle, {{ verification.email }}, reste utilisée jusqu’à la confirmation.</p>
+                {% else %}
+                    <strong>Adresse e-mail non vérifiée</strong>
+                    <p>Vous pouvez parcourir le catalogue et remplir votre panier, mais pas commander tant que {{ verification.a_verifier }} n’est pas confirmée. Le lien envoyé est valable 24 h.</p>
+                {% endif %}
+                {% if erreur_verification is defined and erreur_verification %}<div class="error">⚠ {{ erreur_verification }}</div>{% endif %}
+                <form method="post" action="{{ base_url }}compte/renvoyer-verification">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="btn-2" type="submit">Renvoyer le lien</button>
+                </form>
+            </div>
         {% endif %}
 
         {# 1. En-tête du profil #}

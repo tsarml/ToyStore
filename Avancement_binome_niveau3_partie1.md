@@ -73,15 +73,21 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (`email_verified_at`) | [x] | 2026-12-14 | ETU 1 |
+| Lien de vérification envoyé à l'inscription | [x] | 2026-12-14 | ETU 1|
+| Renvoi possible du lien | [x] | 2026-12-14 | ETU 1 |
+| Accès limité tant que l'adresse n'est pas vérifiée | [x] | 2026-12-14 | ETU 1 |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 2026-12-14 | ETU 1 |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 2026-12-14 | ETU 1 |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
-
+Avant vérification, le client peut se connecter, parcourir le catalogue, remplir son panier,
+changer son mot de passe et corriger son adresse e-mail. Il ne peut pas valider une commande ni
+payer (pages de paiement, création de commande, paiement, modification de ligne). Consulter le
+catalogue = pas de risque, mais une commande payée en mobile money liée à une
+adresse jamais confirmée peut partir vers la mauvaise personne. On peut changer l'email,
+sinon une faute de frappe à l'inscription bloquerait définitivement le compte. La nouvelle adresse
+passe par la même vérification. Les administrateurs sont toujours considérés comme vérifiés.
 …
 
 ---

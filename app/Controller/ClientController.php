@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Utils\ClientService;
 use App\Utils\Config;
+use App\Utils\EmailVerificationService;
 use flight\Engine;
 use flight\Session;
 
@@ -28,15 +29,24 @@ class ClientController
     /** @var ClientService */
     private $clients;
 
+    /** @var EmailVerificationService */
+    private $verification;
+
     /**
      * @param Engine<object> $app
      */
-    public function __construct(Engine $app, Config $config, Session $session, ClientService $clients)
-    {
+    public function __construct(
+        Engine $app,
+        Config $config,
+        Session $session,
+        ClientService $clients,
+        EmailVerificationService $verification
+    ) {
         $this->app = $app;
         $this->config = $config;
         $this->session = $session;
         $this->clients = $clients;
+        $this->verification = $verification;
     }
 
     public function inscriptionForm(): void
@@ -58,7 +68,13 @@ class ClientController
         }
 
         $id = $this->clients->inscrire($data);
+        $email = strtolower(trim($data['email']));
+        $envoye = $this->envoyerVerification($id, $email);
+
         $this->ouvrirSession($id);
+        $this->session->set('flash_compte', $envoye
+            ? 'Bienvenue ! Un lien de vérification a été envoyé à ' . $email . '. Vous pourrez commander dès que votre adresse sera confirmée.'
+            : 'Bienvenue ! Utilisez « Renvoyer le lien » pour confirmer votre adresse e-mail.');
         $this->redirect('compte');
     }
 
@@ -141,8 +157,15 @@ class ClientController
         if ($photo !== null) {
             $this->clients->enregistrerPhoto($client['id'], $photo, dirname(__DIR__, 2) . '/public/uploads/avatars');
         }
-        $this->clients->modifierProfil($client['id'], $data);
-        $this->session->set('flash_compte', 'Vos informations ont été enregistrées.');
+        $enAttente = $this->clients->modifierProfil($client['id'], $data);
+
+        $message = 'Vos informations ont été enregistrées.';
+        if ($enAttente !== null) {
+            $message .= $this->envoyerVerification($client['id'], $enAttente)
+                ? ' Un lien de confirmation a été envoyé à ' . $enAttente . ' : votre adresse actuelle reste utilisée jusqu’à la confirmation.'
+                : ' Votre nouvelle adresse ' . $enAttente . ' reste à confirmer : utilisez « Renvoyer le lien » dans un instant.';
+        }
+        $this->session->set('flash_compte', $message);
         $this->redirect('compte#informations');
     }
 
@@ -193,6 +216,66 @@ class ClientController
     }
 
     /**
+     * Page ouverte depuis le lien reçu par e-mail (aussi valable sans être connecté).
+     */
+    public function verifierEmail(): void
+    {
+        $token = trim((string) ($this->app->request()->query['token'] ?? ''));
+
+        $this->render('clients/verification-email', [
+            'resultat' => $this->verification->confirmer($token),
+        ]);
+    }
+
+    public function renvoyerVerification(): void
+    {
+        $this->verifierCsrf();
+
+        $client = $this->clientConnecte();
+        if ($client === null) {
+            $this->redirect('connexion');
+            return;
+        }
+
+        $adresse = $this->verification->etat($client['id'])['a_verifier'];
+        if ($adresse === null) {
+            $this->session->set('flash_compte', 'Votre adresse e-mail est déjà vérifiée.');
+            $this->redirect('compte');
+            return;
+        }
+
+        if (!$this->envoyerVerification($client['id'], $adresse)) {
+            $this->rendreCompte($client, [
+                'erreur_verification' => 'Un lien a déjà été envoyé récemment. Patientez une minute avant d’en demander un autre (cinq envois par heure au maximum).',
+            ]);
+            return;
+        }
+
+        $this->session->set('flash_compte', 'Un nouveau lien a été envoyé à ' . $adresse . '.');
+        $this->redirect('compte');
+    }
+
+    /**
+     * Crée un lien de vérification et l'« envoie » (écrit dans app/log).
+     * Retourne false si la limite d'envois est atteinte.
+     */
+    private function envoyerVerification(int $clientId, string $email): bool
+    {
+        $token = $this->verification->creerJeton($clientId, $email);
+        if ($token === null) {
+            return false;
+        }
+
+        $lien = $this->config->baseUrl() . 'verifier-email?token=' . rawurlencode($token);
+
+        if (!$this->verification->journaliserEnvoi($email, $lien, dirname(__DIR__) . '/log')) {
+            error_log('Impossible d’écrire le journal de vérification des e-mails.');
+        }
+
+        return true;
+    }
+
+    /**
      * @param array<string,mixed> $client
      * @param array<string,mixed> $extra Erreurs, anciennes valeurs, message de succès
      */
@@ -201,6 +284,7 @@ class ClientController
         $this->render('clients/compte', $extra + [
             'client' => $client,
             'section' => $section,
+            'verification' => $this->verification->etat($client['id']),
             'commandes' => $this->clients->commandesPourCompte($client['id']),
             'modes_utilises' => $this->clients->modesPaiementUtilises($client['id']),
             'modes_proposes' => $this->clients->modesPaiementProposes(),

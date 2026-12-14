@@ -99,6 +99,10 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/compte/profil', [ClientController::class, 'modifierProfil']);
         $router->post('/compte/mot-de-passe', [ClientController::class, 'changerMotDePasse']);
         $router->post('/compte/paiement-prefere', [ClientController::class, 'modifierPaiementPrefere']);
+        $router->post('/compte/renvoyer-verification', [ClientController::class, 'renvoyerVerification']);
+
+        // Lien de vérification reçu par e-mail
+        $router->get('/verifier-email', [ClientController::class, 'verifierEmail']);
 
         // Administration des clients
         $router->get('/clients/corbeille', [ClientAdminController::class, 'corbeille']);
